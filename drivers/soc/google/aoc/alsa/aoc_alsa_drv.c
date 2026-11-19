@@ -302,6 +302,7 @@ EXPORT_SYMBOL_GPL(free_audio_state_client);
  */
 static const struct of_device_id aoc_of_ids[] = {
 	{ .compatible = "google,gs201-aoc" },
+	{ .compatible = "google,zuma-aoc" },
 	{ .compatible = "google,zumapro-aoc" },
 	{}
 };
