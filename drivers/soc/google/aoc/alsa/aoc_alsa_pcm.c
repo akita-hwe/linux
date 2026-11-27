@@ -415,6 +415,7 @@ static int snd_aoc_pcm_open(struct snd_soc_component *component,
 	alsa_stream->stream_type = aoc_pcm_device_to_stream_type(idx);
 	alsa_stream->wq_busy_count = 0;
 	atomic_set(&alsa_stream->cancel_work_active, 0);
+	mutex_init(&alsa_stream->ring_lock);
 
 	INIT_WORK(&alsa_stream->free_aoc_service_work, free_aoc_service_work_handler);
 	INIT_WORK(&alsa_stream->pcm_period_work, aoc_pcm_period_work_handler);
@@ -689,6 +690,74 @@ out:
 	return err;
 }
 
+/* Bytes written to a playback ring and not read yet */
+static size_t aoc_pcm_ring_queued(struct aoc_alsa_stream *alsa_stream)
+{
+	aoc_service *service = alsa_stream->dev->service;
+
+	return (u32)(aoc_ring_bytes_written(service, AOC_DOWN) -
+		     aoc_ring_bytes_read(service, AOC_DOWN));
+}
+
+/*
+ * Some AoC firmware (16099865, the Pixel 10a's) empties an entry point's
+ * ring when its source turns on: what was written before the start is
+ * counted as read and never played. ALSA still counts those frames as
+ * queued, the AoC has nothing to play and so raises no period interrupt,
+ * and the position never moves: a client that fills the buffer before it
+ * starts loses that audio and blocks in its next write, and one that
+ * starts the stream itself waits for a period that never comes.
+ *
+ * Where the board's card says its firmware does this (the
+ * start_drops_playback_ring of its match data), queue again what the start
+ * dropped and count the position from there. A start that left those bytes
+ * unread, or only partly read, is left alone. The copy relies on the
+ * firmware moving only its read pointer: the bytes it skipped are still in the
+ * ring, behind the write pointer, and are read back from there. Copy mode
+ * only: an mmap client's ring is marked written as a whole at every period.
+ *
+ * ALSA calls the copy callback with the stream lock dropped, so a write
+ * from another thread can run during the start. The caller holds
+ * ring_lock from reading what was queued until this returns, and the copy
+ * path takes it around each ring write.
+ */
+static void aoc_pcm_requeue_dropped(struct aoc_alsa_stream *alsa_stream, size_t queued)
+{
+	struct snd_pcm_substream *substream = alsa_stream->substream;
+	struct aoc_service_dev *dev = alsa_stream->dev;
+	struct snd_pcm_runtime *runtime;
+	ssize_t ret;
+
+	lockdep_assert_held(&alsa_stream->ring_lock);
+
+	if (!queued || !substream || alsa_stream->cstream ||
+	    substream->stream != SNDRV_PCM_STREAM_PLAYBACK ||
+	    alsa_stream->stream_type == MMAPED)
+		return;
+
+	/* Still queued, or partly read: the firmware plays it */
+	if (aoc_pcm_ring_queued(alsa_stream))
+		return;
+
+	alsa_stream->hw_ptr_base = aoc_ring_bytes_read(dev->service, AOC_DOWN);
+	alsa_stream->prev_consumed = alsa_stream->hw_ptr_base;
+
+	runtime = substream->runtime;
+	if (!runtime->dma_area || queued > runtime->dma_bytes) {
+		pr_warn("%s: the start dropped %zu bytes, more than can be queued again\n",
+			dev_name(&dev->dev), queued);
+		return;
+	}
+
+	ret = aoc_service_copy_written(dev, runtime->dma_area, queued);
+	if (ret == queued)
+		ret = aoc_service_write(dev, runtime->dma_area, queued, NONBLOCKING);
+	if (ret != queued)
+		pr_warn("%s: the start dropped %zu bytes and queueing them again failed: %zd\n",
+			dev_name(&dev->dev), queued, ret);
+	aoc_pcm_ring_log(alsa_stream, "requeued");
+}
+
 /* Trigger callback */
 static int snd_aoc_pcm_trigger(struct snd_soc_component *component,
 			       struct snd_pcm_substream *substream, int cmd)
@@ -701,17 +770,32 @@ static int snd_aoc_pcm_trigger(struct snd_soc_component *component,
 	case SNDRV_PCM_TRIGGER_START:
 		pr_debug("aoc_AUDIO_TRIGGER_START running=%d\n", alsa_stream->running);
 		if (!alsa_stream->running) {
+			bool requeue = substream->stream == SNDRV_PCM_STREAM_PLAYBACK &&
+				       alsa_stream->chip->start_drops_playback_ring;
+			size_t queued = 0;
+
+			/* No ring write from another thread until the requeue is done */
+			if (requeue) {
+				mutex_lock(&alsa_stream->ring_lock);
+				queued = aoc_pcm_ring_queued(alsa_stream);
+			}
+
 			/* start timer first to avoid underrun/overrun */
 			aoc_timer_start(alsa_stream);
 
 			err = aoc_audio_start(alsa_stream);
 			aoc_pcm_ring_log(alsa_stream, "started");
 			if (err == 0) {
+				if (requeue)
+					aoc_pcm_requeue_dropped(alsa_stream, queued);
 				alsa_stream->running = 1;
 				alsa_stream->draining = 1;
 			} else {
 				pr_err("ERR:%d fail to START stream\n", err);
 			}
+
+			if (requeue)
+				mutex_unlock(&alsa_stream->ring_lock);
 		}
 		break;
 	case SNDRV_PCM_TRIGGER_STOP:
@@ -746,9 +830,15 @@ static int snd_aoc_pcm_playback_copy_user(struct snd_pcm_substream *substream, i
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	struct aoc_alsa_stream *alsa_stream = runtime->private_data;
+	bool locked = alsa_stream->chip->start_drops_playback_ring;
 	int err = 0;
 
+	/* Called without the stream lock: keep the start's requeue out */
+	if (locked)
+		mutex_lock(&alsa_stream->ring_lock);
 	err = aoc_audio_write(alsa_stream, buf, count);
+	if (locked)
+		mutex_unlock(&alsa_stream->ring_lock);
 	if (err)
 		pr_err("ERR:%d fail to send audio to aoc\n", err);
 

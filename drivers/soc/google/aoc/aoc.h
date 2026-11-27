@@ -239,6 +239,8 @@ ssize_t aoc_service_read_timeout(struct aoc_service_dev *dev, uint8_t *buffer,
 				 size_t count, long timeout);
 ssize_t aoc_service_write(struct aoc_service_dev *dev, const uint8_t *buffer,
 			  size_t count, bool block);
+ssize_t aoc_service_copy_written(struct aoc_service_dev *dev, uint8_t *buffer,
+				 size_t count);
 ssize_t aoc_service_write_timeout(struct aoc_service_dev *dev, const uint8_t *buffer,
 				  size_t count, long timeout);
 int aoc_service_can_read(struct aoc_service_dev *dev);

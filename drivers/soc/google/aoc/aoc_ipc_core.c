@@ -608,6 +608,44 @@ bool aoc_ring_reset_write_pointer(aoc_service *service, aoc_direction dir)
 }
 EXPORT_SYMBOL_GPL(aoc_ring_reset_write_pointer);
 
+/*
+ * Copy the last bytes written to a ring, the ones behind its write pointer,
+ * to dest. No pointer moves. The bytes are only there as long as nothing
+ * has overwritten them since: the reader moving its read pointer leaves
+ * them in place.
+ */
+bool aoc_ring_copy_written(aoc_service *service, void *base, aoc_direction dir,
+			   void *dest, size_t bytes)
+{
+	struct aoc_ipc_service_header *s = service;
+	struct aoc_ipc_memory_region *r;
+	u8 *ring;
+	u32 sz;
+	u32 from;
+
+	if (!service || !base || !dest || !VALID_DIRECTION(dir) ||
+	    !aoc_service_is_ring(service))
+		return false;
+
+	r = &s->regions[dir];
+	ring = aoc_service_ring_base(service, base, dir);
+	sz = ioread32(&r->size);
+	if (!ring || !bytes || bytes > sz)
+		return false;
+
+	from = (ioread32(&r->wp) + sz - bytes) % sz;
+	if (from + bytes <= sz) {
+		copy_from_buffer(dest, ring + from, bytes);
+	} else {
+		u32 partial = sz - from;
+
+		copy_from_buffer(dest, ring + from, partial);
+		copy_from_buffer((u8 *)dest + partial, ring, bytes - partial);
+	}
+
+	return true;
+}
+
 bool aoc_service_can_read_message(aoc_service *service, aoc_direction dir)
 {
 	return aoc_service_slots_available_to_read(service, dir) > 0;

@@ -202,6 +202,47 @@ err:
 }
 EXPORT_SYMBOL_GPL(aoc_service_write);
 
+/*
+ * Copy the last count bytes written to a ring service's down ring into
+ * buffer, for a writer that has to queue them again.
+ */
+ssize_t aoc_service_copy_written(struct aoc_service_dev *dev, uint8_t *buffer,
+				 size_t count)
+{
+	struct aoc_prvdata *prvdata;
+	aoc_service *service;
+	ssize_t ret = count;
+
+	if (!dev || !buffer || !count)
+		return -EINVAL;
+
+	if (dev->dead)
+		return -ENODEV;
+
+	prvdata = dev_get_drvdata(dev->dev.parent);
+	if (!prvdata)
+		return -ENODEV;
+
+	atomic_inc(&prvdata->aoc_process_active);
+	if (aoc_state != AOC_STATE_ONLINE) {
+		ret = -EBUSY;
+		goto out;
+	}
+
+	service = service_at_index(prvdata, dev->service_index);
+	if (!aoc_is_valid_dram_address(prvdata, service)) {
+		ret = -ENODEV;
+		goto out;
+	}
+
+	if (!aoc_ring_copy_written(service, prvdata->ipc_base, AOC_DOWN, buffer, count))
+		ret = -EINVAL;
+out:
+	atomic_dec(&prvdata->aoc_process_active);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(aoc_service_copy_written);
+
 ssize_t aoc_service_write_timeout(struct aoc_service_dev *dev, const uint8_t *buffer,
 				  size_t count, long timeout)
 {

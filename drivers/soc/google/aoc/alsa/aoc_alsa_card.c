@@ -1940,6 +1940,7 @@ static int aoc_snd_card_probe(struct platform_device *pdev)
 	int ret;
 	struct aoc_service_dev *aoc_dev;
 	struct snd_card_pdata *pdata;
+	const struct aoc_snd_card_data *card_data;
 
 	pr_info("%s", __func__);
 	if (!np)
@@ -1977,6 +1978,11 @@ static int aoc_snd_card_probe(struct platform_device *pdev)
 		pr_err("%s: Failed to init aoc chip\n", __func__);
 		goto err;
 	}
+
+	card_data = of_device_get_match_data(dev);
+	if (card_data)
+		pdata->g_chip.start_drops_playback_ring =
+			card_data->start_drops_playback_ring;
 
 	pdata->g_chip.wakelock = wakeup_source_register(dev, dev_name(dev));
 
@@ -2018,7 +2024,13 @@ static void aoc_snd_card_remove(struct platform_device *pdev)
 
 }
 
+/* The Pixel 10a's AoC firmware empties a playback ring at the start */
+static const struct aoc_snd_card_data aoc_snd_stallion_data = {
+	.start_drops_playback_ring = true,
+};
+
 static const struct of_device_id aoc_snd_of_match[] = {
+	{ .compatible = "google,stallion-aoc-sound", .data = &aoc_snd_stallion_data },
 	{ .compatible = "google,gs201-aoc-sound" },
 	{ .compatible = "google,zumapro-aoc-sound" },
 	{},
