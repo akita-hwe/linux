@@ -33,6 +33,13 @@ properties:
         items:
           - const: google,stallion-aoc-sound
           - const: google,zumapro-aoc-sound
+      - description:
+          The Pixel 8 Pro's card. Its AoC firmware empties the deep-buffer
+          playback entry point's ring when the stream starts, which other
+          zuma boards are not known to do.
+        items:
+          - const: google,husky-aoc-sound
+          - const: google,zuma-aoc-sound
 
 patternProperties:
   "^[a-z0-9-]+-dai-link$":
