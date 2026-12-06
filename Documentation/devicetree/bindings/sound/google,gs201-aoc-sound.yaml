@@ -22,9 +22,17 @@ allOf:
 
 properties:
   compatible:
-    enum:
-      - google,gs201-aoc-sound
-      - google,zumapro-aoc-sound
+    oneOf:
+      - enum:
+          - google,gs201-aoc-sound
+          - google,zumapro-aoc-sound
+      - description:
+          The Pixel 10a's card. Its AoC firmware empties a playback entry
+          point's ring when the stream starts, which the Pixel 9a's, on the
+          same SoC, is not known to do.
+        items:
+          - const: google,stallion-aoc-sound
+          - const: google,zumapro-aoc-sound
 
 patternProperties:
   "^[a-z0-9-]+-dai-link$":
