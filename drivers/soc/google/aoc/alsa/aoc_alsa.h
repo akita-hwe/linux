@@ -278,6 +278,12 @@ struct aoc_snd_card_data {
 	 * played, and raises no period interrupt.
 	 */
 	bool start_drops_playback_ring;
+	/*
+	 * The firmware empties the deep-buffer playback entry point's ring at
+	 * the start, and this card keeps its own copy of what was written
+	 * before the start and writes it again (the Pixel 8 Pro).
+	 */
+	bool deep_buffer_drops_prefill;
 };
 
 struct aoc_chip {
@@ -375,6 +381,8 @@ struct aoc_chip {
 #endif
 	/* From the card's match data (struct aoc_snd_card_data), at probe */
 	bool start_drops_playback_ring;
+	/* From the card's match data (struct aoc_snd_card_data), at probe */
+	bool deep_buffer_drops_prefill;
 };
 
 struct aoc_alsa_stream {
@@ -434,6 +442,16 @@ struct aoc_alsa_stream {
 	struct workqueue_struct *incall_period_wq;
 	struct workqueue_struct *voip_period_wq;
 	struct work_struct pcm_period_work;
+	/* zuma only: data written before the start, written again once the AoC has started */
+	void *prefill;
+	size_t prefill_len;
+	size_t prefill_cap;
+	/*
+	 * zuma playback only (taken when prefill is set): serialises the
+	 * refill in trigger against the write path, the two writers of the
+	 * down ring, and guards prefill_len and running between them
+	 */
+	struct mutex prefill_lock;
 };
 
 bool aoc_support_interrupt_idx(int idx);

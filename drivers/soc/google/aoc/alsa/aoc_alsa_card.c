@@ -1980,9 +1980,12 @@ static int aoc_snd_card_probe(struct platform_device *pdev)
 	}
 
 	card_data = of_device_get_match_data(dev);
-	if (card_data)
+	if (card_data) {
 		pdata->g_chip.start_drops_playback_ring =
 			card_data->start_drops_playback_ring;
+		pdata->g_chip.deep_buffer_drops_prefill =
+			card_data->deep_buffer_drops_prefill;
+	}
 
 	pdata->g_chip.wakelock = wakeup_source_register(dev, dev_name(dev));
 
@@ -2029,10 +2032,20 @@ static const struct aoc_snd_card_data aoc_snd_stallion_data = {
 	.start_drops_playback_ring = true,
 };
 
+/*
+ * The Pixel 8 Pro's AoC firmware empties the deep-buffer playback ring at
+ * the start too; its card keeps and writes again what was written before.
+ */
+static const struct aoc_snd_card_data aoc_snd_husky_data = {
+	.deep_buffer_drops_prefill = true,
+};
+
 static const struct of_device_id aoc_snd_of_match[] = {
 	{ .compatible = "google,stallion-aoc-sound", .data = &aoc_snd_stallion_data },
+	{ .compatible = "google,husky-aoc-sound", .data = &aoc_snd_husky_data },
 	{ .compatible = "google,gs201-aoc-sound" },
 	{ .compatible = "google,zumapro-aoc-sound" },
+	{ .compatible = "google,zuma-aoc-sound" },
 	{},
 };
 MODULE_DEVICE_TABLE(of, aoc_snd_of_match);

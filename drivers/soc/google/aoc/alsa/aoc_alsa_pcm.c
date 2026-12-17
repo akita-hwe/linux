@@ -348,6 +348,8 @@ static void snd_aoc_pcm_free(struct snd_pcm_runtime *runtime)
 	pr_debug("Freeing up alsa stream here ..\n");
 	pr_debug("%s:", __func__);
 
+	if (runtime->private_data)
+		kfree(((struct aoc_alsa_stream *)runtime->private_data)->prefill);
 	kfree(runtime->private_data);
 	runtime->private_data = NULL;
 }
@@ -408,6 +410,7 @@ static int snd_aoc_pcm_open(struct snd_soc_component *component,
 	}
 
 	/* Initialise alsa_stream */
+	mutex_init(&alsa_stream->prefill_lock);
 	alsa_stream->chip = chip;
 	alsa_stream->substream = substream;
 	alsa_stream->cstream = NULL;
@@ -669,6 +672,19 @@ static int snd_aoc_pcm_prepare(struct snd_soc_component *component,
 	alsa_stream->n_overflow = 0;
 	alsa_stream->prev_buffer_cnt = 0;
 
+	/* zuma only: keep the pre-start data to write it again after the AoC has started */
+	kfree(alsa_stream->prefill);
+	alsa_stream->prefill = NULL;
+	alsa_stream->prefill_len = 0;
+	alsa_stream->prefill_cap = 0;
+	if (alsa_stream->chip->deep_buffer_drops_prefill &&
+	    substream->stream == SNDRV_PCM_STREAM_PLAYBACK && !alsa_stream->cstream &&
+	    runtime->access != SNDRV_PCM_ACCESS_MMAP_INTERLEAVED) {
+		alsa_stream->prefill = kmalloc(alsa_stream->buffer_size, GFP_KERNEL);
+		if (alsa_stream->prefill)
+			alsa_stream->prefill_cap = alsa_stream->buffer_size;
+	}
+
 	pr_debug("pcm prepare: hw_ptr_base = %lu\n", alsa_stream->hw_ptr_base);
 
 	pr_debug("buffer_size=%d, period_size=%d pos=%d frame_bits=%d\n", alsa_stream->buffer_size,
@@ -765,9 +781,14 @@ static int snd_aoc_pcm_trigger(struct snd_soc_component *component,
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	struct aoc_alsa_stream *alsa_stream = runtime->private_data;
 	int err = 0;
+	bool prefill_locked;
 
 	switch (cmd) {
 	case SNDRV_PCM_TRIGGER_START:
+		/* zuma playback: no write between the start and the refill below */
+		prefill_locked = alsa_stream->prefill;
+		if (prefill_locked)
+			mutex_lock(&alsa_stream->prefill_lock);
 		pr_debug("aoc_AUDIO_TRIGGER_START running=%d\n", alsa_stream->running);
 		if (!alsa_stream->running) {
 			bool requeue = substream->stream == SNDRV_PCM_STREAM_PLAYBACK &&
@@ -785,6 +806,37 @@ static int snd_aoc_pcm_trigger(struct snd_soc_component *component,
 
 			err = aoc_audio_start(alsa_stream);
 			aoc_pcm_ring_log(alsa_stream, "started");
+			if (err == 0 && alsa_stream->prefill && alsa_stream->prefill_len &&
+			    alsa_stream->dev) {
+				/*
+				 * The AoC deep-buffer entrypoint throws away what was written
+				 * before the start (read index := write index). Count from the
+				 * new read index and write the pre-start data again.
+				 */
+				unsigned long rp =
+					aoc_ring_bytes_read(alsa_stream->dev->service, AOC_DOWN);
+				ssize_t wr;
+
+				alsa_stream->hw_ptr_base = rp;
+				alsa_stream->prev_consumed = rp;
+				alsa_stream->pos = 0;
+				alsa_stream->prev_pos = 0;
+				alsa_stream->pos_delta = 0;
+				alsa_stream->n_overflow = 0;
+				alsa_stream->prev_buffer_cnt = 0;
+				wr = aoc_service_write(alsa_stream->dev, alsa_stream->prefill,
+						       alsa_stream->prefill_len, NONBLOCKING);
+				/*
+				 * The pointer follows the AoC read index, so a short
+				 * refill does not stall the stream, but what was not
+				 * written is not played.
+				 */
+				if (wr < 0 || (size_t)wr != alsa_stream->prefill_len)
+					pr_err("ERR: refill wrote %zd of %zu bytes\n", wr,
+					       alsa_stream->prefill_len);
+				aoc_pcm_ring_log(alsa_stream, "refilled");
+				alsa_stream->prefill_len = 0;
+			}
 			if (err == 0) {
 				if (requeue)
 					aoc_pcm_requeue_dropped(alsa_stream, queued);
@@ -797,6 +849,8 @@ static int snd_aoc_pcm_trigger(struct snd_soc_component *component,
 			if (requeue)
 				mutex_unlock(&alsa_stream->ring_lock);
 		}
+		if (prefill_locked)
+			mutex_unlock(&alsa_stream->prefill_lock);
 		break;
 	case SNDRV_PCM_TRIGGER_STOP:
 		pr_debug("aoc_AUDIO_TRIGGER_STOP running=%d draining=%d\n", alsa_stream->running,
@@ -831,14 +885,20 @@ static int snd_aoc_pcm_playback_copy_user(struct snd_pcm_substream *substream, i
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	struct aoc_alsa_stream *alsa_stream = runtime->private_data;
 	bool locked = alsa_stream->chip->start_drops_playback_ring;
+	bool prefill_locked = alsa_stream->prefill;
 	int err = 0;
 
+	/* zuma playback: the prefill copy and the ring write, against the refill */
+	if (prefill_locked)
+		mutex_lock(&alsa_stream->prefill_lock);
 	/* Called without the stream lock: keep the start's requeue out */
 	if (locked)
 		mutex_lock(&alsa_stream->ring_lock);
 	err = aoc_audio_write(alsa_stream, buf, count);
 	if (locked)
 		mutex_unlock(&alsa_stream->ring_lock);
+	if (prefill_locked)
+		mutex_unlock(&alsa_stream->prefill_lock);
 	if (err)
 		pr_err("ERR:%d fail to send audio to aoc\n", err);
 
@@ -885,6 +945,27 @@ static snd_pcm_uframes_t snd_aoc_pcm_pointer(struct snd_soc_component *component
 		 frames_to_bytes(runtime, runtime->control->appl_ptr), alsa_stream->pos);
 
 	pointer = bytes_to_frames(substream->runtime, alsa_stream->pos);
+
+	/*
+	 * zuma: the AoC deep-buffer entrypoint drops what was written before the
+	 * stream started (its read index jumps to the write index) and raises no
+	 * interrupt for it, so a client that pre-fills (PipeWire) never sees the
+	 * buffer drain and stops writing. Report the position from the live read
+	 * index for an interrupt-driven playback stream that is running.
+	 */
+	if (alsa_stream->chip->deep_buffer_drops_prefill && alsa_stream->isr_type == INTR &&
+	    alsa_stream->running && alsa_stream->dev &&
+	    substream->stream == SNDRV_PCM_STREAM_PLAYBACK && alsa_stream->buffer_size) {
+		unsigned long consumed = aoc_ring_bytes_read(alsa_stream->dev->service, AOC_DOWN);
+		unsigned long live;
+
+		if (unlikely(alsa_stream->n_overflow))
+			live = (consumed + 0x100000000UL * alsa_stream->n_overflow -
+				alsa_stream->hw_ptr_base) % alsa_stream->buffer_size;
+		else
+			live = (consumed - alsa_stream->hw_ptr_base) % alsa_stream->buffer_size;
+		pointer = bytes_to_frames(substream->runtime, live);
+	}
 
 	pr_debug("pcm pointer  = %d\n", pointer);
 	return pointer;
