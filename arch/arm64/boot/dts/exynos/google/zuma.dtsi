@@ -717,9 +717,9 @@
 		seclog@c3000000 { reg = <0x0 0xc3000000 0x90000>; no-map; };
 		/* debug-snapshot: header through log_s2d_extract */
 		dss@d8100000 { reg = <0x0 0xd8100000 0x5f20000>; no-map; };
-		cp-rmem1@e8000000 { reg = <0x0 0xe8000000 0x2000000>; no-map; };
-		cp-rmem@ea400000 { reg = <0x0 0xea400000 0xc00000>; no-map; };
-		cp-msi@f6200000 { reg = <0x0 0xf6200000 0x1000>; no-map; };
+		cp_rmem_1: cp-rmem1@e8000000 { reg = <0x0 0xe8000000 0x2000000>; no-map; };
+		cp_rmem: cp-rmem@ea400000 { reg = <0x0 0xea400000 0xc00000>; no-map; };
+		cp_msi_rmem: cp-msi@f6200000 { reg = <0x0 0xf6200000 0x1000>; no-map; };
 		abl@f8800000 { reg = <0x0 0xf8800000 0x1000000>; no-map; };
 		debug@fd3f0000 { reg = <0x0 0xfd3f0000 0xe000>; no-map; };
 		/*
