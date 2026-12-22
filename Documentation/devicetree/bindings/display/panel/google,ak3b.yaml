@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/panel/google,ak3b.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Google AK3B AMOLED DSI panel
+
+description:
+  The AK3B is one of the two 1080x2400 command-mode AMOLED panels of the
+  Google Pixel 8a. It takes DSC 1.1 compressed pixel data (two 540x48
+  slices at 8 bits per component) over four MIPI DSI lanes, reports its
+  refresh timing on a tearing effect (TE) line and runs at 60 or 120 Hz.
+
+maintainers:
+  - DarekM <149845949+aninmucek@users.noreply.github.com>
+
+allOf:
+  - $ref: panel-common.yaml#
+
+properties:
+  compatible:
+    const: google,ak3b
+
+  reg:
+    maxItems: 1
+
+  reset-gpios: true
+
+  vddi-supply:
+    description: I/O supply
+
+  vddd-supply:
+    description: Digital core supply
+
+  vci-supply:
+    description: Analog supply
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    dsi {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        panel@0 {
+            compatible = "google,ak3b";
+            reg = <0>;
+            reset-gpios = <&gpa6 0 GPIO_ACTIVE_LOW>;
+            vci-supply = <&vci>;
+            vddi-supply = <&vddi>;
+            vddd-supply = <&vddd>;
+        };
+    };
+
+...

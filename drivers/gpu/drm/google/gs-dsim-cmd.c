@@ -133,6 +133,16 @@ static const struct gs_dsim_rate gs_dsim_rates[][2] = {
 		{ .hz = 60, .underrun = 0x2235, .te_ctrl1 = 0x34c53c1e },
 		{ .hz = 120, .underrun = 0x06a7, .te_ctrl1 = 0x1a621e0f },
 	},
+	/*
+	 * Pixel 8a, AK3B: 1102 Mbit/s lanes (word clock 68.875 MHz), DSC,
+	 * 1080x2400. The 60 Hz pair is the bootloader's; the TE pair is the
+	 * 9a's, the underrun is not. The 120 Hz underrun is derived from the
+	 * 60 Hz one as above (0x1cf8 less 0x1633).
+	 */
+	{
+		{ .hz = 60, .underrun = 0x1cf8, .te_ctrl1 = 0x2a82306d },
+		{ .hz = 120, .underrun = 0x06c5, .te_ctrl1 = 0x15411836 },
+	},
 };
 
 struct gs_dsim {

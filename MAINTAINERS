@@ -8148,6 +8148,12 @@ T:	git https://gitlab.freedesktop.org/drm/misc/kernel.git
 F:	drivers/gpu/drm/gud/
 F:	include/drm/gud.h
 
+DRM DRIVER FOR GOOGLE AK3B PANELS
+M:	DarekM <149845949+aninmucek@users.noreply.github.com>
+S:	Maintained
+F:	Documentation/devicetree/bindings/display/panel/google,ak3b.yaml
+F:	drivers/gpu/drm/panel/panel-google-ak3b.c
+
 DRM DRIVER FOR GOOGLE HK3 PANELS
 M:	Brett-Michael Green <brett@bmgvisualtech.com>
 S:	Maintained
