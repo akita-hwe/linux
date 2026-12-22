@@ -2466,6 +2466,19 @@ static const struct gs201_pcie_cp_data gs201_pcie_cp_data = {
 	.sleep_guard = true,
 };
 
+/*
+ * zuma (Tensor G3): the same zuma-family root complex and channel 0 PHY as
+ * zumapro, with the steps of Google's zuma-family driver; stock zuma's pcie_0
+ * has no secure-ATU property and the host programs its own outbound iATU.
+ */
+static const struct gs201_pcie_cp_data zuma_pcie_cp_data = {
+	.zuma_ctrl = true,
+	.phy_bypass_once = true,
+	.host_atu = true,
+	.sysreg_optional = true,
+	.sleep_guard = true,
+};
+
 static const struct gs201_pcie_cp_data zumapro_pcie_cp_data = {
 	.zuma_ctrl = true,
 	.phy_bypass_once = true,
@@ -2476,6 +2489,7 @@ static const struct gs201_pcie_cp_data zumapro_pcie_cp_data = {
 
 static const struct of_device_id gs201_pcie_cp_of_match[] = {
 	{ .compatible = "google,gs201-pcie-cp", .data = &gs201_pcie_cp_data },
+	{ .compatible = "google,zuma-pcie-cp", .data = &zuma_pcie_cp_data },
 	{ .compatible = "google,zumapro-pcie-cp", .data = &zumapro_pcie_cp_data },
 	{ }
 };

@@ -797,11 +797,17 @@ static const struct zuma_pcie_phy_data zumapro_pcie_phy_data = {
 	.stock_link_steps = true,
 };
 
+/* zuma's channel 0 (pcie_0, the modem's two-lane PHY) */
+static const struct zuma_pcie_phy_data zuma_pcie_gen3x2_phy_data = {
+	.ops = &zuma_pcie_phy_x2_ops,
+};
+
 static const struct zuma_pcie_phy_data zumapro_pcie_gen3x2_phy_data = {
 	.ops = &zuma_pcie_phy_x2_ops,
 };
 
 static const struct of_device_id zuma_pcie_phy_of_match[] = {
+	{ .compatible = "google,zuma-pcie-gen3x2-phy", .data = &zuma_pcie_gen3x2_phy_data },
 	{ .compatible = "google,zumapro-pcie-gen3x2-phy", .data = &zumapro_pcie_gen3x2_phy_data },
 	{ .compatible = "google,zumapro-pcie-phy", .data = &zumapro_pcie_phy_data },
 	{ .compatible = "google,zuma-pcie-phy", .data = &zuma_pcie_phy_data },
