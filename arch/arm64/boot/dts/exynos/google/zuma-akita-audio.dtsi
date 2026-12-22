@@ -1,0 +1,707 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Google Pixel 8a (akita): the AoC (audio and sensor DSP), its sound card and
+ * the two CS35L41 speaker amplifiers on HSI0 USI1 (Google's spi_19).
+ *
+ * The card's links and the amplifier wiring are stock akita's (the board's
+ * vendor device tree), expressed with the zuma AoC bindings and with the PCM
+ * order the AoC card driver needs: its PCM device number is the AoC entry
+ * point, so every front end of Google's list is present.
+ *
+ * Speaker levels and the firmware stay userspace's business: the kit's
+ * akita-aoc-start loads these modules in order and nothing plays until a
+ * mixer route is set.
+ */
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/sound/google,aoc.h>
+
+/ {
+	/*
+	 * The amplifiers' supplies: VA is 1.8 V (stock's S2MPG15 BUCKA), VP sits
+	 * on VSYS (stock's V_SYS_DUMMY). Fixed stand-ins until the sub PMIC has
+	 * a driver; the bootloader leaves both on.
+	 */
+	amp_va: regulator-amp-va {
+		compatible = "regulator-fixed";
+		regulator-name = "amp-va";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	amp_vp: regulator-amp-vp {
+		compatible = "regulator-fixed";
+		regulator-name = "amp-vp";
+		regulator-min-microvolt = <4200000>;
+		regulator-max-microvolt = <4200000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	/*
+	 * The sensors' rails (stock LDO5S 3.3 V and LDO7S 1.8 V), which the AoC
+	 * owns. Fixed so the AoC driver can claim them; they stay on.
+	 */
+	sensor_1v8: regulator-sensor-1v8 {
+		compatible = "regulator-fixed";
+		regulator-name = "sensor-1v8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	sensor_3v3: regulator-sensor-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "sensor-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	sound-aoc {
+		compatible = "google,zuma-aoc-sound";
+		model = "google,akita-aoc-snd-card";
+
+		fe-ep1-rx-dai-link {
+			link-name = "EP1 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP1_PLAYBACK>;
+			};
+		};
+
+		fe-ep2-rx-dai-link {
+			link-name = "EP2 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP2_PLAYBACK>;
+			};
+		};
+
+		fe-ep3-rx-dai-link {
+			link-name = "EP3 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP3_PLAYBACK>;
+			};
+		};
+
+		fe-ep4-rx-dai-link {
+			link-name = "EP4 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP4_PLAYBACK>;
+			};
+		};
+
+		fe-ep5-rx-dai-link {
+			link-name = "EP5 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP5_PLAYBACK>;
+			};
+		};
+
+		fe-ep6-rx-dai-link {
+			link-name = "EP6 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP6_PLAYBACK>;
+			};
+		};
+
+		fe-ep7-rx-dai-link {
+			link-name = "EP7 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP7_PLAYBACK>;
+			};
+		};
+
+		fe-ep8-rx-dai-link {
+			link-name = "EP8 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP8_PLAYBACK>;
+			};
+		};
+
+		fe-ep1-tx-dai-link {
+			link-name = "EP1 capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP1_CAPTURE>;
+			};
+		};
+
+		fe-ep2-tx-dai-link {
+			link-name = "EP2 capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP2_CAPTURE>;
+			};
+		};
+
+		fe-ep3-tx-dai-link {
+			link-name = "EP3 capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP3_CAPTURE>;
+			};
+		};
+
+		fe-ep4-tx-dai-link {
+			link-name = "EP4 capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP4_CAPTURE>;
+			};
+		};
+
+		fe-ep5-tx-dai-link {
+			link-name = "EP5 capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP5_CAPTURE>;
+			};
+		};
+
+		fe-ep6-tx-dai-link {
+			link-name = "EP6 capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_EP6_CAPTURE>;
+			};
+		};
+
+		fe-nohost1-rx-dai-link {
+			link-name = "nohost1 playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_NOHOST1_PLAYBACK>;
+			};
+		};
+
+		fe-nohost1-tx-dai-link {
+			link-name = "nohost1 capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_NOHOST1_CAPTURE>;
+			};
+		};
+
+		fe-voip-rx-dai-link {
+			link-name = "audio_voip_rx";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_VOIP_PLAYBACK>;
+			};
+		};
+
+		fe-voip-tx-dai-link {
+			link-name = "audio_voip_tx";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_VOIP_CAPTURE>;
+			};
+		};
+
+		fe-incall-pb0-rx-dai-link {
+			link-name = "audio_incall_pb_0";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL0_PLAYBACK>;
+			};
+		};
+
+		fe-incall-pb1-rx-dai-link {
+			link-name = "audio_incall_pb_1";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL1_PLAYBACK>;
+			};
+		};
+
+		fe-incall-cap0-tx-dai-link {
+			link-name = "audio_incall_cap_0";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL0_CAPTURE>;
+			};
+		};
+
+		fe-incall-cap1-tx-dai-link {
+			link-name = "audio_incall_cap_1";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL1_CAPTURE>;
+			};
+		};
+
+		fe-incall-cap2-tx-dai-link {
+			link-name = "audio_incall_cap_2";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL2_CAPTURE>;
+			};
+		};
+
+		fe-raw-rx-dai-link {
+			link-name = "audio_raw";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_RAW_PLAYBACK>;
+			};
+		};
+
+		fe-haptic-nohost-rx-dai-link {
+			link-name = "haptic nohost playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_HAPTIC_NOHOST_PLAYBACK>;
+			};
+		};
+
+		fe-hifi-rx-dai-link {
+			link-name = "audio_hifiout";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_HIFI_PLAYBACK>;
+			};
+		};
+
+		fe-hifi-tx-dai-link {
+			link-name = "audio_hifiin";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_HIFI_CAPTURE>;
+			};
+		};
+
+		fe-android-aec-tx-dai-link {
+			link-name = "audio_android_aec";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_ANDROID_AEC_CAPTURE>;
+			};
+		};
+
+		fe-us-rx-dai-link {
+			link-name = "audio_ultrasonic";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_ULTRASONIC_PLAYBACK>;
+			};
+		};
+
+		fe-incall-pb2-rx-dai-link {
+			link-name = "audio_incall_pb_2";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL2_PLAYBACK>;
+			};
+		};
+
+		fe-ims-rx-dai-link {
+			link-name = "audio_immersive";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_IMMERSIVE_PLAYBACK>;
+			};
+		};
+
+		fe-capture-inject-rx-dai-link {
+			link-name = "audio_capture_inject";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_CAPTURE_INJECT_PLAYBACK>;
+			};
+		};
+
+		fe-hotword-tap-tx-dai-link {
+			link-name = "audio_hotword_tap";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_HOTWORD_TAP_CAPTURE>;
+			};
+		};
+
+		be-i2s0-rx-dai-link {
+			link-name = "I2S_0_RX Playback";
+			dai-format = "i2s";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_I2S_0_RX>;
+			};
+		};
+
+		be-i2s0-tx-dai-link {
+			link-name = "I2S_0_TX Capture";
+			dai-format = "i2s";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_I2S_0_TX>;
+			};
+		};
+
+		be-i2s1-rx-dai-link {
+			link-name = "I2S_1_RX Playback";
+			dai-format = "i2s";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_I2S_1_RX>;
+			};
+		};
+
+		be-i2s1-tx-dai-link {
+			link-name = "I2S_1_TX Capture";
+			dai-format = "i2s";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_I2S_1_TX>;
+			};
+		};
+
+		be-i2s2-rx-dai-link {
+			link-name = "I2S_2_RX Playback";
+			dai-format = "i2s";
+			bitclock-inversion;
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_I2S_2_RX>;
+			};
+		};
+
+		be-i2s2-tx-dai-link {
+			link-name = "I2S_2_TX Capture";
+			dai-format = "i2s";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_I2S_2_TX>;
+			};
+		};
+
+		be-tdm0-rx-dai-link {
+			link-name = "TDM_0_RX Playback";
+			dai-format = "dsp_a";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_TDM_0_RX>;
+			};
+
+			codec {
+				sound-dai = <&amp_top 0>, <&amp_bottom 0>;
+			};
+		};
+
+		be-tdm0-tx-dai-link {
+			link-name = "TDM_0_TX Capture";
+			dai-format = "dsp_a";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_TDM_0_TX>;
+			};
+
+			codec {
+				sound-dai = <&amp_top 0>, <&amp_bottom 0>;
+			};
+		};
+
+		be-tdm1-rx-dai-link {
+			link-name = "TDM_1_RX Playback";
+			dai-format = "i2s";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_TDM_1_RX>;
+			};
+		};
+
+		be-tdm1-tx-dai-link {
+			link-name = "TDM_1_TX Capture";
+			dai-format = "i2s";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_TDM_1_TX>;
+			};
+		};
+
+		be-internal-mic-tx-dai-link {
+			link-name = "INTERNAL_MIC_TX Capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INTERNAL_MIC_TX>;
+			};
+		};
+
+		be-internal-mic-us-tx-dai-link {
+			link-name = "INTERNAL_MIC_US_TX Capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INTERNAL_MIC_US_TX>;
+			};
+		};
+
+		be-bt-rx-dai-link {
+			link-name = "BT_RX Playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_BT_RX>;
+			};
+		};
+
+		be-bt-tx-dai-link {
+			link-name = "BT_TX Capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_BT_TX>;
+			};
+		};
+
+		be-usb-rx-dai-link {
+			link-name = "USB_RX Playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_USB_RX>;
+			};
+		};
+
+		be-usb-tx-dai-link {
+			link-name = "USB_TX Capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_USB_TX>;
+			};
+		};
+
+		be-incall-rx-dai-link {
+			link-name = "INCALL_RX Playback";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL_RX>;
+			};
+		};
+
+		be-incall-tx-dai-link {
+			link-name = "INCALL_TX Capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL_TX>;
+			};
+		};
+
+		be-haptic-rx-dai-link {
+			link-name = "HAPTIC_RX Playback";
+			dai-format = "dsp_a";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_HAPTIC_RX>;
+			};
+		};
+
+		be-eraser-tx-dai-link {
+			link-name = "ERASER_TX Capture";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_ERASER_TX>;
+			};
+		};
+
+		fe-incall-cap3-tx-dai-link {
+			link-name = "audio_incall_cap_3";
+
+			cpu {
+				sound-dai = <&aoc AOC_PORT_INCALL3_CAPTURE>;
+			};
+		};
+
+		/*
+		 * The amplifiers take their system clock from the AoC's TDM 0
+		 * bit clock; without this block their power-up times out.
+		 */
+		clks {
+			sys {
+				sys@cs35l41_l {
+					comp = <&amp_top>;
+					src = "BCLK";
+					id = <0>;
+					srcid = <0>;
+					in_mul = <1>;
+					out_mul = <1>;
+				};
+
+				sys@cs35l41_r {
+					comp = <&amp_bottom>;
+					src = "BCLK";
+					id = <0>;
+					srcid = <0>;
+					in_mul = <1>;
+					out_mul = <1>;
+				};
+			};
+		};
+	};
+
+
+};
+
+&usi1_hsi0 {
+	status = "okay";
+};
+
+/*
+ * Two CS35L41s: the controller's own chip select 0 is the top speaker (also
+ * the earpiece), the GPIO chip select gpn1-0 the bottom loudspeaker. Values,
+ * pins and the boost peak are stock akita's; no subsystem id, so both use
+ * the plain cs35l41-dsp1-spk-* firmware the phone's vendor image carries.
+ */
+&spi19 {
+	pinctrl-0 = <&amp_bottom_cs>;
+	pinctrl-names = "default";
+	cs-gpios = <0>, <&gpn1 0 GPIO_ACTIVE_LOW>;
+	num-cs = <2>;
+	status = "okay";
+
+	amp_top: amplifier@0 {
+		compatible = "cirrus,cs35l41";
+		reg = <0>;
+		spi-max-frequency = <25000000>;
+		#sound-dai-cells = <1>;
+		interrupts-extended = <&gpa5 2 IRQ_TYPE_LEVEL_HIGH>;
+		reset-gpios = <&gpp1 1 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&amp_top_irq &amp_top_rst>;
+		pinctrl-names = "default";
+		VA-supply = <&amp_va>;
+		VP-supply = <&amp_vp>;
+		sound-name-prefix = "Top";
+		cirrus,boost-type = <0>;
+		cirrus,boost-peak-milliamp = <3500>;
+		cirrus,boost-ind-nanohenry = <1000>;
+		cirrus,boost-cap-microfarad = <4>;
+		cirrus,asp-sdout-hiz = <3>;
+		cirrus,hw-noise-gate-select = <0x3f>;
+		cirrus,hibernate-enable;
+		/* GPIO2 = interrupt, as stock's cirrus,gpio-config2 */
+		cirrus,gpio2-src-select = <4>;
+		cirrus,gpio2-output-enable;
+		/* ASP RX1 takes TDM slot 0, ASP RX2 slot 1 */
+		google,tdm-rx-slots = <0 1>;
+		google,tdm-tx-slots = <0 2 4 6>;
+		status = "okay";
+
+		controller-data {
+			samsung,spi-feedback-delay = <1>;
+		};
+	};
+
+	amp_bottom: amplifier@1 {
+		compatible = "cirrus,cs35l41";
+		reg = <1>;
+		spi-max-frequency = <25000000>;
+		#sound-dai-cells = <1>;
+		interrupts-extended = <&gpa7 2 IRQ_TYPE_LEVEL_HIGH>;
+		reset-gpios = <&gph2 1 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&amp_bottom_irq &amp_bottom_rst>;
+		pinctrl-names = "default";
+		VA-supply = <&amp_va>;
+		VP-supply = <&amp_vp>;
+		sound-name-prefix = "Bottom";
+		cirrus,boost-type = <0>;
+		cirrus,boost-peak-milliamp = <3500>;
+		cirrus,boost-ind-nanohenry = <1000>;
+		cirrus,boost-cap-microfarad = <4>;
+		cirrus,asp-sdout-hiz = <3>;
+		cirrus,hw-noise-gate-select = <0x3f>;
+		cirrus,hibernate-enable;
+		cirrus,gpio2-src-select = <4>;
+		cirrus,gpio2-output-enable;
+		/* ASP RX1 takes TDM slot 1, ASP RX2 slot 0 */
+		google,tdm-rx-slots = <1 0>;
+		google,tdm-tx-slots = <1 3 5 7>;
+		status = "okay";
+
+		controller-data {
+			samsung,spi-feedback-delay = <1>;
+		};
+	};
+};
+
+/* The AoC: stock akita's board id (AK3, 0x40402) and revision. */
+&aoc {
+	google,board-id = <0x40402>;
+	google,board-rev = <0x10000>;
+	force-vnom = <0>;
+	sensor-1v8-supply = <&sensor_1v8>;
+	sensor-3v3-supply = <&sensor_3v3>;
+	status = "okay";
+};
+
+&aoc_mbox_a32 {
+	status = "okay";
+};
+
+&aoc_mbox_f1 {
+	status = "okay";
+};
+
+&aoc_mbox_p6 {
+	status = "okay";
+};
+
+&aoc_sysmmu {
+	status = "okay";
+};
+
+&gsa {
+	status = "okay";
+};
+
+&trusty {
+	status = "okay";
+};
+
+&pinctrl_far_alive {
+	amp_top_irq: amp-top-irq-pins {
+		samsung,pins = "gpa5-2";
+		samsung,pin-function = <GS101_PIN_FUNC_EINT>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+	};
+};
+
+&pinctrl_gpio_alive {
+	amp_bottom_irq: amp-bottom-irq-pins {
+		samsung,pins = "gpa7-2";
+		samsung,pin-function = <GS101_PIN_FUNC_EINT>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+	};
+};
+
+&pinctrl_custom_alive {
+	amp_bottom_cs: amp-bottom-cs-pins {
+		samsung,pins = "gpn1-0";
+		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-drv = <GS101_PIN_DRV_5_MA>;
+	};
+};
+
+&pinctrl_peric0 {
+	amp_top_rst: amp-top-rst-pins {
+		samsung,pins = "gpp1-1";
+		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-drv = <GS101_PIN_DRV_2_5_MA>;
+	};
+};
+
+&pinctrl_hsi1 {
+	amp_bottom_rst: amp-bottom-rst-pins {
+		samsung,pins = "gph2-1";
+		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-drv = <GS101_PIN_DRV_2_5_MA>;
+	};
+};

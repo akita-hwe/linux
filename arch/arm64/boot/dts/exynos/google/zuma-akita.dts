@@ -11,6 +11,9 @@
 #include <dt-bindings/leds/common.h>
 #include "zuma.dtsi"
 
+/* The AoC, its sound card and the speaker amplifiers. */
+#include "zuma-akita-audio.dtsi"
+
 / {
 	model = "Google Pixel 8a";
 	compatible = "google,zuma-akita", "google,zuma";
