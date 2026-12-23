@@ -97,9 +97,10 @@ static const struct mfd_cell s2mpg14_devs_no_irq[] = {
 	MFD_CELL_NAME("s2mpg14-rtc"),
 };
 
-/* The sub-PMIC's LDOs; no interrupt, meter, GPIO or RTC. */
+/* The sub-PMIC's LDOs and GPIOs; no interrupt, meter or RTC. */
 static const struct mfd_cell s2mpg15_devs[] = {
 	MFD_CELL_NAME("s2mpg15-regulator"),
+	MFD_CELL_OF("s2mpg15-gpio", NULL, NULL, 0, 0, "samsung,s2mpg15-gpio"),
 };
 
 static const struct resource s2mps11_rtc_resources[] = {

@@ -729,6 +729,35 @@ static const struct regmap_config s2mpg15_regmap_config_pmic = {
 	.cache_type = REGCACHE_NONE,
 };
 
+/* The GPIO control and status registers, reached through the ACPM firmware. */
+static const struct regmap_range s2mpg15_gpio_rd_registers[] = {
+	regmap_reg_range(S2MPG15_GPIO_STATUS1, S2MPG15_GPIO_9_SET),
+};
+
+static const struct regmap_range s2mpg15_gpio_wr_registers[] = {
+	regmap_reg_range(S2MPG15_GPIO_0_SET, S2MPG15_GPIO_9_SET),
+};
+
+static const struct regmap_access_table s2mpg15_gpio_rd_table = {
+	.yes_ranges = s2mpg15_gpio_rd_registers,
+	.n_yes_ranges = ARRAY_SIZE(s2mpg15_gpio_rd_registers),
+};
+
+static const struct regmap_access_table s2mpg15_gpio_wr_table = {
+	.yes_ranges = s2mpg15_gpio_wr_registers,
+	.n_yes_ranges = ARRAY_SIZE(s2mpg15_gpio_wr_registers),
+};
+
+static const struct regmap_config s2mpg15_regmap_config_gpio = {
+	.name = "gpio",
+	.reg_bits = ACPM_ADDR_BITS,
+	.val_bits = 8,
+	.max_register = S2MPG15_GPIO_9_SET,
+	.wr_table = &s2mpg15_gpio_wr_table,
+	.rd_table = &s2mpg15_gpio_rd_table,
+	.cache_type = REGCACHE_NONE,
+};
+
 struct sec_pmic_acpm_shared_bus_context {
 	struct acpm_handle *acpm;
 	unsigned int acpm_chan_id;
@@ -979,6 +1008,7 @@ static const struct sec_pmic_acpm_platform_data s2mpg15_data = {
 	.speedy_channel = 1,
 	.regmap_cfg_common = &s2mpg15_regmap_config_common,
 	.regmap_cfg_pmic = &s2mpg15_regmap_config_pmic,
+	.regmap_cfg_gpio = &s2mpg15_regmap_config_gpio,
 	.no_irq = true,
 };
 
