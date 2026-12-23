@@ -227,6 +227,9 @@
 		vdig-supply = <&cam_ldo3>;
 		vana-supply = <&cam_ldo4>;
 		firmware-name = "akita/camera/imx787-main.bin";
+		lens-focus = <&oksoko_lens>;
+		orientation = <1>;	/* back */
+		rotation = <270>;	/* mounted the other way from the other cameras */
 		status = "okay";
 
 		port {
@@ -238,6 +241,21 @@
 				link-frequencies = /bits/ 64 <453120000>;
 			};
 		};
+	};
+
+	/*
+	 * OKSOKO's autofocus/OIS/EEPROM controller (onsemi LC898129DP), on
+	 * the sensor's bus at the same address as stock's actuator, OIS and
+	 * EEPROM aliases. It shares the module's rails and reset, and the
+	 * sensor powers it while streaming (lens-focus).
+	 */
+	oksoko_lens: lens@24 {
+		compatible = "onnn,lc898129";
+		reg = <0x24>;
+		vio-supply = <&camio_1v8>;
+		vm-supply = <&cam_ldo4>;
+		vdda-supply = <&cam_ldo5>;
+		status = "okay";
 	};
 };
 
@@ -268,6 +286,8 @@
 		vdig-supply = <&cam_ldo7>;
 		vana-supply = <&cam_ldo2>;
 		firmware-name = "akita/camera/imx712-front.bin";
+		orientation = <0>;	/* front */
+		rotation = <90>;	/* upright in portrait */
 		status = "okay";
 
 		port {
@@ -317,6 +337,8 @@
 		vdig-supply = <&cam_ldo6>;
 		vana-supply = <&cam_ldo2>;
 		firmware-name = "akita/camera/imx712-uw.bin";
+		orientation = <1>;	/* back */
+		rotation = <90>;	/* upright in portrait */
 		status = "okay";
 
 		port {

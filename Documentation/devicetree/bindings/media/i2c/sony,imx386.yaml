@@ -4,15 +4,16 @@
 $id: http://devicetree.org/schemas/media/i2c/sony,imx386.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: Sony IMX386 and IMX712 image sensors
+title: Sony IMX386, IMX712 and IMX787 image sensors
 
 maintainers:
   - Derek Ross <derekross@gmail.com>
 
 description:
   Sony IMX386 12 MP Bayer CMOS sensor with a MIPI CSI-2 D-PHY output,
-  controlled over I2C, and the IMX712 (the Pixel 9a's ultrawide and front
-  cameras), which has the same register map. Their initialisation and
+  controlled over I2C, the IMX712 (the Pixel 9a's ultrawide and front
+  cameras), and the IMX787 (the Pixel 8a's rear main camera, with a C-PHY
+  output), which all have the same register map. Their initialisation and
   readout modes are loaded from a data file named by firmware-name.
 
 allOf:
@@ -23,6 +24,7 @@ properties:
     enum:
       - sony,imx386
       - sony,imx712
+      - sony,imx787
 
   reg:
     maxItems: 1
@@ -52,6 +54,10 @@ properties:
     description:
       Board supply feeding the module's digital regulator, switched on
       after vbb-supply.
+
+  vaux-supply:
+    description:
+      The module's auxiliary supply, shared with its focus actuator.
 
   firmware-name:
     maxItems: 1
