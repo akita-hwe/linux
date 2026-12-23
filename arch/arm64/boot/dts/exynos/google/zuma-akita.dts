@@ -237,6 +237,31 @@
 			};
 		};
 	};
+
+	/*
+	 * The sub PMIC (S2MPG15): the sensors' two rails. Stock's ranges; the
+	 * AoC switches these rails (off/on before its firmware load resets the
+	 * I3C LSM6DSV), so they must be real regulators, not fixed always-on.
+	 */
+	pmic-2 {
+		compatible = "samsung,s2mpg15-pmic";
+
+		regulators {
+			/* L5S_PROX: the sensors' 3.3 V. */
+			sensor_3v3: ldo5s {
+				regulator-name = "sensor-3v3";
+				regulator-min-microvolt = <2500000>;
+				regulator-max-microvolt = <3300000>;
+			};
+
+			/* L7S_SENSORS_FPS: the sensors' 1.8 V. */
+			sensor_1v8: ldo7s {
+				regulator-name = "sensor-1v8";
+				regulator-min-microvolt = <1600000>;
+				regulator-max-microvolt = <1950000>;
+			};
+		};
+	};
 };
 
 &cmu_g3d {
