@@ -1674,13 +1674,16 @@
 			interrupts = <GIC_SPI 467 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 479 IRQ_TYPE_LEVEL_HIGH>;
 			interrupt-names = "link", "core";
-			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>;
-			clock-names = "int";
+			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>,
+				 <&cmu_top CLK_DOUT_ISPFE_NOC>;
+			clock-names = "int", "fe";
+			phys = <&camera_dcphy 0>;
 			google,csis-link = <0>;
 			status = "disabled";
 
-			/* TODO: the board adds the endpoint (remote-endpoint, data-lanes). */
 			port {
+				csis0_in: endpoint {
+				};
 			};
 		};
 
@@ -1691,13 +1694,16 @@
 			interrupts = <GIC_SPI 468 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 479 IRQ_TYPE_LEVEL_HIGH>;
 			interrupt-names = "link", "core";
-			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>;
-			clock-names = "int";
+			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>,
+				 <&cmu_top CLK_DOUT_ISPFE_NOC>;
+			clock-names = "int", "fe";
+			phys = <&camera_dcphy 1>;
 			google,csis-link = <1>;
 			status = "disabled";
 
-			/* TODO: the board adds the endpoint (remote-endpoint, data-lanes). */
 			port {
+				csis1_in: endpoint {
+				};
 			};
 		};
 
@@ -1708,13 +1714,16 @@
 			interrupts = <GIC_SPI 469 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 479 IRQ_TYPE_LEVEL_HIGH>;
 			interrupt-names = "link", "core";
-			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>;
-			clock-names = "int";
+			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>,
+				 <&cmu_top CLK_DOUT_ISPFE_NOC>;
+			clock-names = "int", "fe";
+			phys = <&camera_dcphy 2>;
 			google,csis-link = <2>;
 			status = "disabled";
 
-			/* TODO: the board adds the endpoint (remote-endpoint, data-lanes). */
 			port {
+				csis2_in: endpoint {
+				};
 			};
 		};
 
@@ -1725,13 +1734,16 @@
 			interrupts = <GIC_SPI 471 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 479 IRQ_TYPE_LEVEL_HIGH>;
 			interrupt-names = "link", "core";
-			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>;
-			clock-names = "int";
+			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>,
+				 <&cmu_top CLK_DOUT_ISPFE_NOC>;
+			clock-names = "int", "fe";
+			phys = <&camera_dcphy 4>;
 			google,csis-link = <4>;
 			status = "disabled";
 
-			/* TODO: the board adds the endpoint (remote-endpoint, data-lanes). */
 			port {
+				csis4_in: endpoint {
+				};
 			};
 		};
 
@@ -1742,22 +1754,39 @@
 			interrupts = <GIC_SPI 473 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 479 IRQ_TYPE_LEVEL_HIGH>;
 			interrupt-names = "link", "core";
-			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>;
-			clock-names = "int";
+			clocks = <&acpm_ipc ZUMA_CLK_ACPM_DVFS_INT>,
+				 <&cmu_top CLK_DOUT_ISPFE_NOC>;
+			clock-names = "int", "fe";
+			phys = <&camera_dcphy 6>;
 			google,csis-link = <6>;
 			status = "disabled";
 
-			/* TODO: the board adds the endpoint (remote-endpoint, data-lanes). */
 			port {
+				csis6_in: endpoint {
+				};
 			};
 		};
 
 		/*
-		 * TODO: MIPI DC-PHY receiver at 0x1c100000, nine slaves at
-		 * 0x1c101200-0x1c103c00 (Google's zuma-isp.dtsi). Not described
-		 * yet: its firmware-name, resets, PMU offset and link-to-slave
-		 * map are unknown, and no link uses it.
+		 * MIPI DC-PHY receiver (Google's zuma-isp.dtsi): nine slaves at
+		 * 0x1c100000 + 0x1200..0x3c00, one shared bias block at +0x1000,
+		 * PMU isolation at 0x3ebc and one reset bit per slave in
+		 * sysreg_csis_reset. The settings file comes from the phone's
+		 * own camera software.
 		 */
+		sysreg_csis_reset: system-controller@1c020500 {
+			compatible = "samsung,exynos-csis", "syscon";
+			reg = <0x1c020500 0x8>;
+		};
+
+		camera_dcphy: phy@1c100000 {
+			compatible = "google,zuma-mipi-dcphy-rx";
+			reg = <0x1c100000 0x4000>;
+			#phy-cells = <1>;
+			samsung,pmu-syscon = <&pmu_system_controller 0x3ebc>;
+			google,reset-sysreg = <&sysreg_csis_reset 0x0>;
+			status = "disabled";
+		};
 
 		/* The bootloader leaves G3D powered; there's no power domain yet. */
 		cmu_g3d: clock-controller@1ee00000 {

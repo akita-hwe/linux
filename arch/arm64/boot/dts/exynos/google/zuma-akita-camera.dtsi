@@ -252,27 +252,44 @@
 	status = "okay";
 	clock-frequency = <400000>;
 
-	camera-leshen@1a {
-		compatible = "google,gs201-camera-power-test";
+	/*
+	 * LESHEN, front camera: Sony IMX712, 16-bit addresses, 8-bit values.
+	 * Stock's supplies: LDO12S (I/O), LDO2 (2.8 V analog) and LDO7 (1.2 V
+	 * digital); reset gpp4-2; MCLK CIS_CLK1 on gpp5-0.
+	 */
+	camera-sensor@1a {
+		compatible = "sony,imx712";
 		reg = <0x1a>;
 		clocks = <&cmu_top CLK_DOUT_CIS_CLK1>;
 		assigned-clocks = <&cmu_top CLK_DOUT_CIS_CLK1>;
 		assigned-clock-rates = <24576000>;
-		pinctrl-names = "on", "off";
+		pinctrl-names = "default";
 		pinctrl-0 = <&cam_mclk2_on>;
-		pinctrl-1 = <&cam_mclk2_off>;
 		reset-gpios = <&gpp4 2 GPIO_ACTIVE_LOW>;
-		google,supply-names = "camio", "ldo2", "ldo7";
-		camio-supply = <&camio_1v8>;
-		ldo2-supply = <&cam_ldo2>;
-		ldo7-supply = <&cam_ldo7>;
-		google,supply-on-delays-us = <0 0 1000>;
-		google,supply-off-delays-us = <0 0 0>;
-		google,mclk-delay-us = <0>;
-		google,reset-delay-us = <0>;
-		google,reset-before-mclk;
-		google,readable-registers = <0x0000 0x0001 0x0016 0x0017>;
+		vif-supply = <&camio_1v8>;
+		vdig-supply = <&cam_ldo7>;
+		vana-supply = <&cam_ldo2>;
+		firmware-name = "akita/camera/imx712-front.bin";
+		status = "okay";
+
+		port {
+			leshen_out: endpoint {
+				remote-endpoint = <&csis6_in>;
+				data-lanes = <1 2 3 4>;
+				link-frequencies = /bits/ 64 <552960000 479232000 417792000 421888000>;
+			};
+		};
 	};
+};
+
+&csis6 {
+	memory-region = <&camera_pool>;
+	status = "okay";
+};
+
+&csis6_in {
+	remote-endpoint = <&leshen_out>;
+	data-lanes = <1 2 3 4>;
 };
 
 &usi3 {
@@ -284,25 +301,47 @@
 	status = "okay";
 	clock-frequency = <400000>;
 
-	camera-leshen-uw@1a {
-		compatible = "google,gs201-camera-power-test";
+	/*
+	 * LESHEN-UW, rear ultrawide: Sony IMX712, 16-bit addresses, 8-bit
+	 * values. Stock's supplies: LDO12S (I/O), LDO2 (2.8 V analog) and
+	 * LDO6 (1.2 V digital); reset gpp6-3; MCLK CIS_CLK0 on gpp3-0.
+	 */
+	camera-sensor@1a {
+		compatible = "sony,imx712";
 		reg = <0x1a>;
 		clocks = <&cmu_top CLK_DOUT_CIS_CLK0>;
 		assigned-clocks = <&cmu_top CLK_DOUT_CIS_CLK0>;
 		assigned-clock-rates = <24576000>;
-		pinctrl-names = "on", "off";
+		pinctrl-names = "default";
 		pinctrl-0 = <&cam_mclk1_on>;
-		pinctrl-1 = <&cam_mclk1_off>;
 		reset-gpios = <&gpp6 3 GPIO_ACTIVE_LOW>;
-		google,supply-names = "camio", "ldo2", "ldo6";
-		camio-supply = <&camio_1v8>;
-		ldo2-supply = <&cam_ldo2>;
-		ldo6-supply = <&cam_ldo6>;
-		google,supply-on-delays-us = <0 0 1000>;
-		google,supply-off-delays-us = <0 0 0>;
-		google,mclk-delay-us = <1000>;
-		google,reset-delay-us = <0>;
-		google,reset-before-mclk;
-		google,readable-registers = <0x0000 0x0001 0x0016 0x0017>;
+		vif-supply = <&camio_1v8>;
+		vdig-supply = <&cam_ldo6>;
+		vana-supply = <&cam_ldo2>;
+		firmware-name = "akita/camera/imx712-uw.bin";
+		status = "okay";
+
+		port {
+			leshenuw_out: endpoint {
+				remote-endpoint = <&csis0_in>;
+				data-lanes = <1 2 3 4>;
+				link-frequencies = /bits/ 64 <552960000 479232000>;
+			};
+		};
 	};
+};
+
+&camera_dcphy {
+	firmware-name = "akita/camera/zuma-dcphy.bin";
+	status = "okay";
+};
+
+&csis0 {
+	memory-region = <&camera_pool>;
+	status = "okay";
+};
+
+&csis0_in {
+	remote-endpoint = <&leshenuw_out>;
+	data-lanes = <1 2 3 4>;
 };

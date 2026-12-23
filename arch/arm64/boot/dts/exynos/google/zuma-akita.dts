@@ -207,6 +207,20 @@
 			alignment = <0x0 0x00200000>;
 			alloc-ranges = <0x0 0xc4000000 0x10000000>;
 		};
+
+		/*
+		 * Camera capture buffers: the CSIS LoCH WDMA takes 32-bit
+		 * addresses and its SysMMU is left in bypass, so frames go to
+		 * contiguous memory below 4 GiB. Reusable, so the pages serve
+		 * movable allocations while no camera streams.
+		 */
+		camera_pool: camera-pool {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0x08000000>;
+			alignment = <0x0 0x00200000>;
+			alloc-ranges = <0x0 0x80000000 0x80000000>;
+		};
 	};
 };
 

@@ -256,6 +256,29 @@ static const struct gs201_dcphy_soc gs201_dcphy_zumapro = {
 	.num_links = ARRAY_SIZE(zumapro_dcphy_layout),
 };
 
+/*
+ * zuma (Google's GPL zuma-isp.dtsi): nine slaves and twelve CSIS links.
+ * Links 0, 1 and 2 use slaves at 0x1200, 0x1700 and 0x2200; links 4, 6 and
+ * 9 are four-lane receivers using the paired slaves (0x2700+0x2c00,
+ * 0x3100+0x3600, 0x3700+0x3c00), with the odd slave supplying the partner
+ * clock lane. The two-lane/single-trio splits of links 3, 5, 7, 8, 10 and
+ * 11 are not described.
+ */
+static const struct gs201_dcphy_layout zuma_dcphy_layout[] = {
+	[0] = { 0x1200, 4, false, false, 0, BIT(0) },
+	[1] = { 0x1700, 4, false, false, 0, BIT(1) },
+	[2] = { 0x2200, 4, false, false, 0, BIT(2) },
+	[4] = { 0x2700, 4, false, false, 0x2c00, BIT(3) | BIT(4) },
+	[6] = { 0x3100, 4, false, false, 0x3600, BIT(5) | BIT(6) },
+	[9] = { 0x3700, 4, false, false, 0x3c00, BIT(7) | BIT(8) },
+	[11] = { },
+};
+
+static const struct gs201_dcphy_soc gs201_dcphy_zuma = {
+	.layout = zuma_dcphy_layout,
+	.num_links = ARRAY_SIZE(zuma_dcphy_layout),
+};
+
 #define DCPHY_PAIR_LANES	4
 
 /* Data lanes the link drives as powered: its own, or four as a pair */
@@ -899,6 +922,7 @@ static void gs201_dcphy_remove(struct platform_device *pdev)
 
 static const struct of_device_id gs201_dcphy_of_match[] = {
 	{ .compatible = "google,gs201-mipi-dcphy-rx", .data = &gs201_dcphy_gs201 },
+	{ .compatible = "google,zuma-mipi-dcphy-rx", .data = &gs201_dcphy_zuma },
 	{ .compatible = "google,zumapro-mipi-dcphy-rx", .data = &gs201_dcphy_zumapro },
 	{ }
 };
