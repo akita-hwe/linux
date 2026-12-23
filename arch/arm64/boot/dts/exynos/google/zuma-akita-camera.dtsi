@@ -31,17 +31,6 @@
 		regulator-boot-on;
 	};
 
-	/* S2MPG15 GPIO1 enables the SLG51002's buck-boost input. */
-	cam_bb_en: regulator-cam-bb-en {
-		compatible = "regulator-fixed";
-		regulator-name = "cam-bb-en";
-		regulator-min-microvolt = <3200000>;
-		regulator-max-microvolt = <3200000>;
-		gpio = <&pmic_2_gpio 1 GPIO_ACTIVE_HIGH>;
-		enable-active-high;
-		regulator-always-on;
-	};
-
 	/* OKSOKO's CAMS_LVBUCK_EN on S2MPG15 GPIO2. */
 	cam_oksoko_lven: regulator-oksoko-lven {
 		compatible = "regulator-fixed";
@@ -55,8 +44,9 @@
 
 /*
  * The RT6160A buck-boost on PERIC1 USI9 (hsi2c_9, stock's I2C bus 9) at
- * 0x77, the 3.2 V input of the SLG51002 LDO1-5. The same bus carries the
- * battery pack EEPROM, described in zuma-akita.dts.
+ * 0x77, the 3.2 V input of the SLG51002 LDO1-5. S2MPG15 GPIO1 enables it
+ * (stock's dlg,bb-gpios). The same bus carries the battery pack EEPROM,
+ * described in zuma-akita.dts.
  */
 &usi9 {
 	status = "okay";
@@ -69,6 +59,7 @@
 	cam_rt6160: rt6160@77 {
 		compatible = "richtek,rt6160";
 		reg = <0x77>;
+		enable-gpios = <&pmic_2_gpio 1 GPIO_ACTIVE_HIGH>;
 		regulator-name = "cam-rt6160";
 		regulator-min-microvolt = <3200000>;
 		regulator-max-microvolt = <3200000>;
