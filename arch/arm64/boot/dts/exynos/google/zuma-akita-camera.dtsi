@@ -226,7 +226,7 @@
 		vif-supply = <&camio_1v8>;
 		vdig-supply = <&cam_ldo3>;
 		vana-supply = <&cam_ldo4>;
-		firmware-name = "akita/camera/imx787-main.bin";
+		firmware-name = "akita/camera/imx787-main-all.bin";
 		lens-focus = <&oksoko_lens>;
 		orientation = <1>;	/* back */
 		rotation = <270>;	/* mounted the other way from the other cameras */
@@ -238,7 +238,7 @@
 				bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
 				clock-lanes = <0>;
 				data-lanes = <1 2 3>;
-				link-frequencies = /bits/ 64 <453120000>;
+				link-frequencies = /bits/ 64 <453120000 691200000>;
 			};
 		};
 	};
