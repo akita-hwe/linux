@@ -42,6 +42,7 @@
 #define IMX386_REG_CHIP_ID		CCI_REG16(0x0016)
 #define IMX386_CHIP_ID			0x0386
 #define IMX712_CHIP_ID			0x0712
+#define IMX787_CHIP_ID			0x0787
 #define IMX386_REG_EXPOSURE		CCI_REG16(0x0202)
 #define IMX386_REG_ANALOG_GAIN		CCI_REG16(0x0204)
 /* per colour channel: Gr, R, B, Gb (CCS) */
@@ -130,7 +131,7 @@ struct imx386_mode {
 
 static const char * const imx386_supply_names[] = {
 	/* board supplies feeding the module's regulators, first (optional) */
-	"vbb", "vbuck",
+	"vbb", "vbuck", "vaux",
 	"vif", "vdig", "vana",
 };
 
@@ -364,7 +365,7 @@ bad:
 static int imx386_check_link_freqs(struct imx386 *s)
 {
 	struct fwnode_handle *ep;
-	struct v4l2_fwnode_endpoint bus = { .bus_type = V4L2_MBUS_CSI2_DPHY };
+	struct v4l2_fwnode_endpoint bus = { .bus_type = V4L2_MBUS_UNKNOWN };
 	unsigned int i, j;
 	int ret;
 
@@ -933,14 +934,14 @@ static int imx386_probe(struct i2c_client *client)
 	for (i = 0; i < IMX386_NUM_SUPPLIES; i++) {
 		const char *name = imx386_supply_names[i];
 
-		/* vbb and vbuck are optional; the module's own are not */
-		if (i < 2)
+		/* vbb, vbuck and vaux are optional; the module's own are not */
+		if (i < 3)
 			s->supplies[i] = devm_regulator_get_optional(dev, name);
 		else
 			s->supplies[i] = devm_regulator_get(dev, name);
 		if (IS_ERR(s->supplies[i])) {
 			ret = PTR_ERR(s->supplies[i]);
-			if (i < 2 && ret == -ENODEV) {
+			if (i < 3 && ret == -ENODEV) {
 				s->supplies[i] = NULL;
 				continue;
 			}
@@ -1049,6 +1050,8 @@ static const struct of_device_id imx386_of_match[] = {
 	{ .compatible = "sony,imx386", .data = (void *)IMX386_CHIP_ID },
 	/* Pixel 9a ultrawide: same CCS-style register map, own init and modes in its data file */
 	{ .compatible = "sony,imx712", .data = (void *)IMX712_CHIP_ID },
+	/* Pixel 8a rear main: same CCS-style register map, C-PHY link */
+	{ .compatible = "sony,imx787", .data = (void *)IMX787_CHIP_ID },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, imx386_of_match);
@@ -1064,5 +1067,5 @@ static struct i2c_driver imx386_driver = {
 };
 module_i2c_driver(imx386_driver);
 
-MODULE_DESCRIPTION("Sony IMX386 and IMX712 sensor driver");
+MODULE_DESCRIPTION("Sony IMX386, IMX712 and IMX787 sensor driver");
 MODULE_LICENSE("GPL");

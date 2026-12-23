@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+#include <dt-bindings/media/video-interfaces.h>
 /*
  * Google Pixel 8a (akita): camera power, the three camera I2C buses and
  * sensor bring-up nodes.
@@ -200,37 +201,43 @@
 };
 
 /*
- * OKSOKO, rear main camera. Stock's power-up: LDO12S, SLG LDO5/4/1/3,
- * S2MPG15 GPIO2, reset released, MCLK on 1 ms later. The sensor is
- * identified from its model-ID registers before a driver exists.
+ * OKSOKO, rear main camera: Sony IMX787, 16-bit addresses, 8-bit values.
+ * Stock's supplies: LDO12S (I/O), SLG LDO5/4/1/3 and S2MPG15 GPIO2
+ * (CAMS_LVBUCK_EN); reset gpp2-2; MCLK CIS_CLK3 on gpp9-0. The HAL's
+ * camera config puts it on CSIS link 1, a three-trio C-PHY link (906 Msps
+ * per trio in the binned 2312x1736 mode).
  */
 &hsi2c_1 {
 	status = "okay";
 	clock-frequency = <400000>;
 
-	camera-oksoko@1a {
-		compatible = "google,gs201-camera-power-test";
+	camera-sensor@1a {
+		compatible = "sony,imx787";
 		reg = <0x1a>;
 		clocks = <&cmu_top CLK_DOUT_CIS_CLK3>;
 		assigned-clocks = <&cmu_top CLK_DOUT_CIS_CLK3>;
 		assigned-clock-rates = <24576000>;
-		pinctrl-names = "on", "off";
+		pinctrl-names = "default";
 		pinctrl-0 = <&cam_mclk4_on>;
-		pinctrl-1 = <&cam_mclk4_off>;
 		reset-gpios = <&gpp2 2 GPIO_ACTIVE_LOW>;
-		google,supply-names = "camio", "ldo5", "ldo4", "ldo1", "ldo3", "lven";
-		camio-supply = <&camio_1v8>;
-		ldo5-supply = <&cam_ldo5>;
-		ldo4-supply = <&cam_ldo4>;
-		ldo1-supply = <&cam_ldo1>;
-		ldo3-supply = <&cam_ldo3>;
-		lven-supply = <&cam_oksoko_lven>;
-		google,supply-on-delays-us = <0 0 0 0 0 1000>;
-		google,supply-off-delays-us = <0 0 0 0 0 0>;
-		google,mclk-delay-us = <2000>;
-		google,reset-delay-us = <0>;
-		google,reset-before-mclk;
-		google,readable-registers = <0x0000 0x0001 0x0016 0x0017>;
+		vbb-supply = <&cam_oksoko_lven>;
+		vbuck-supply = <&cam_ldo1>;
+		vaux-supply = <&cam_ldo5>;
+		vif-supply = <&camio_1v8>;
+		vdig-supply = <&cam_ldo3>;
+		vana-supply = <&cam_ldo4>;
+		firmware-name = "akita/camera/imx787-main.bin";
+		status = "okay";
+
+		port {
+			oksoko_out: endpoint {
+				remote-endpoint = <&csis1_in>;
+				bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+				clock-lanes = <0>;
+				data-lanes = <1 2 3>;
+				link-frequencies = /bits/ 64 <453120000>;
+			};
+		};
 	};
 };
 
@@ -335,4 +342,16 @@
 &csis0_in {
 	remote-endpoint = <&leshenuw_out>;
 	data-lanes = <1 2 3 4>;
+};
+
+&csis1 {
+	memory-region = <&camera_pool>;
+	status = "okay";
+};
+
+&csis1_in {
+	remote-endpoint = <&oksoko_out>;
+	bus-type = <MEDIA_BUS_TYPE_CSI2_CPHY>;
+	clock-lanes = <0>;
+	data-lanes = <1 2 3>;
 };
