@@ -20,6 +20,7 @@
 #include <linux/firmware.h>
 #include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
+#include <linux/limits.h>
 #include <linux/math64.h>
 #include <linux/module.h>
 #include <linux/pm_runtime.h>
@@ -621,7 +622,7 @@ static int imx386_init_controls(struct imx386 *s)
 		s->link_freq->flags |= V4L2_CTRL_FLAG_READ_ONLY;
 
 	s->pixel_rate = v4l2_ctrl_new_std(hdl, &imx386_ctrl_ops,
-					  V4L2_CID_PIXEL_RATE, 1, INT_MAX, 1,
+					  V4L2_CID_PIXEL_RATE, 1, LLONG_MAX, 1,
 					  m->pixel_rate);
 	s->hblank = v4l2_ctrl_new_std(hdl, &imx386_ctrl_ops, V4L2_CID_HBLANK,
 				      0, 0xffff, 1, 0);
