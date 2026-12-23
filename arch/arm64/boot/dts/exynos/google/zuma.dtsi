@@ -901,6 +901,97 @@
 			status = "disabled";
 		};
 
+		/* USI1-3 on PERIC0: the camera I2C buses (Google's hsi2c_1-3). */
+		usi1: usi@108800c0 {
+			compatible = "google,zuma-usi", "samsung,exynos850-usi";
+			reg = <0x108800c0 0x20>;
+			clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI1_PCLK>,
+				 <&cmu_peric0 CLK_GOUT_PERIC0_USI1_IPCLK>;
+			clock-names = "pclk", "ipclk";
+			samsung,sysreg = <&sysreg_peric0 0x0>;
+			samsung,mode = <USI_MODE_I2C>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			status = "disabled";
+
+			hsi2c_1: i2c@10880000 {
+				compatible = "google,zuma-hsi2c",
+					     "samsung,exynosautov9-hsi2c";
+				/* USI control starts at 0xc0; do not claim it twice. */
+				reg = <0x10880000 0xc0>;
+				interrupts = <GIC_SPI 642 IRQ_TYPE_LEVEL_HIGH>;
+				clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI1_IPCLK>,
+					 <&cmu_peric0 CLK_GOUT_PERIC0_USI1_PCLK>;
+				clock-names = "hsi2c", "hsi2c_pclk";
+				pinctrl-0 = <&hsi2c1_bus>;
+				pinctrl-names = "default";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+		};
+
+		usi2: usi@108900c0 {
+			compatible = "google,zuma-usi", "samsung,exynos850-usi";
+			reg = <0x108900c0 0x20>;
+			clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI2_PCLK>,
+				 <&cmu_peric0 CLK_GOUT_PERIC0_USI2_IPCLK>;
+			clock-names = "pclk", "ipclk";
+			samsung,sysreg = <&sysreg_peric0 0x4>;
+			samsung,mode = <USI_MODE_I2C>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			status = "disabled";
+
+			hsi2c_2: i2c@10890000 {
+				compatible = "google,zuma-hsi2c",
+					     "samsung,exynosautov9-hsi2c";
+				/* USI control starts at 0xc0; do not claim it twice. */
+				reg = <0x10890000 0xc0>;
+				interrupts = <GIC_SPI 643 IRQ_TYPE_LEVEL_HIGH>;
+				clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI2_IPCLK>,
+					 <&cmu_peric0 CLK_GOUT_PERIC0_USI2_PCLK>;
+				clock-names = "hsi2c", "hsi2c_pclk";
+				pinctrl-0 = <&hsi2c2_bus>;
+				pinctrl-names = "default";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+		};
+
+		usi3: usi@108a00c0 {
+			compatible = "google,zuma-usi", "samsung,exynos850-usi";
+			reg = <0x108a00c0 0x20>;
+			clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI3_PCLK>,
+				 <&cmu_peric0 CLK_GOUT_PERIC0_USI3_IPCLK>;
+			clock-names = "pclk", "ipclk";
+			samsung,sysreg = <&sysreg_peric0 0x8>;
+			samsung,mode = <USI_MODE_I2C>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			status = "disabled";
+
+			hsi2c_3: i2c@108a0000 {
+				compatible = "google,zuma-hsi2c",
+					     "samsung,exynosautov9-hsi2c";
+				/* USI control starts at 0xc0; do not claim it twice. */
+				reg = <0x108a0000 0xc0>;
+				interrupts = <GIC_SPI 644 IRQ_TYPE_LEVEL_HIGH>;
+				clocks = <&cmu_peric0 CLK_GOUT_PERIC0_USI3_IPCLK>,
+					 <&cmu_peric0 CLK_GOUT_PERIC0_USI3_PCLK>;
+				clock-names = "hsi2c", "hsi2c_pclk";
+				pinctrl-0 = <&hsi2c3_bus>;
+				pinctrl-names = "default";
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
+			};
+		};
+
 		usi14: usi@109800c0 {
 			compatible = "google,zuma-usi", "samsung,exynos850-usi";
 			reg = <0x109800c0 0x20>;

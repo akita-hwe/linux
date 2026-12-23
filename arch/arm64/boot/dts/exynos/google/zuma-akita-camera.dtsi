@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Google Pixel 8a (akita): camera power, the three camera I2C buses and
+ * sensor bring-up nodes.
+ *
+ * Wiring is stock akita's (Google's GPL zuma-akita-camera.dtsi and
+ * zuma-akita-camera-pmic.dtsi):
+ *
+ *  - OKSOKO (rear main) on PERIC0 USI1 (hsi2c_1) at 0x1a, reset gpp2-2,
+ *    enable (CAMS_LVBUCK_EN) on S2MPG15 GPIO2, MCLK CIS_CLK3 on gpp9-0.
+ *  - LESHEN (front) on PERIC0 USI2 (hsi2c_2) at 0x1a, reset gpp4-2,
+ *    MCLK CIS_CLK1 on gpp5-0.
+ *  - LESHEN-UW (rear ultrawide) on PERIC0 USI3 (hsi2c_3) at 0x1a, reset
+ *    gpp6-3, MCLK CIS_CLK0 on gpp3-0.
+ *
+ * All three are Sony-style I2C devices (16-bit addresses, 8-bit values).
+ * The SLG51002 camera PMIC on hsi2c_14 at 0x75 makes the sensor rails from
+ * the RT6160A buck-boost on hsi2c_9 (its 3.2 V input) and S2MPG15 LDO12S
+ * (the 1.8 V I/O rail). S2MPG15 GPIO0 is its chip select and GPIO1 enables
+ * its input.
+ */
+
+/ {
+	/* S2MPG15 BUCK1S (S1S_VDD_CAM): the low-voltage LDOs' input, left on. */
+	cam_vbuck: regulator-cam-vbuck {
+		compatible = "regulator-fixed";
+		regulator-name = "cam-vbuck";
+		regulator-min-microvolt = <1300000>;
+		regulator-max-microvolt = <1300000>;
+		regulator-always-on;
+		regulator-boot-on;
+	};
+
+	/* S2MPG15 GPIO1 enables the SLG51002's buck-boost input. */
+	cam_bb_en: regulator-cam-bb-en {
+		compatible = "regulator-fixed";
+		regulator-name = "cam-bb-en";
+		regulator-min-microvolt = <3200000>;
+		regulator-max-microvolt = <3200000>;
+		gpio = <&pmic_2_gpio 1 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-always-on;
+	};
+
+	/* OKSOKO's CAMS_LVBUCK_EN on S2MPG15 GPIO2. */
+	cam_oksoko_lven: regulator-oksoko-lven {
+		compatible = "regulator-fixed";
+		regulator-name = "cam-oksoko-lven";
+		regulator-min-microvolt = <1200000>;
+		regulator-max-microvolt = <1200000>;
+		gpio = <&pmic_2_gpio 2 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+	};
+};
+
+/*
+ * The RT6160A buck-boost on PERIC1 USI9 (hsi2c_9, stock's I2C bus 9) at
+ * 0x77, the 3.2 V input of the SLG51002 LDO1-5. The same bus carries the
+ * battery pack EEPROM, described in zuma-akita.dts.
+ */
+&usi9 {
+	status = "okay";
+};
+
+&hsi2c_9 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	cam_rt6160: rt6160@77 {
+		compatible = "richtek,rt6160";
+		reg = <0x77>;
+		regulator-name = "cam-rt6160";
+		regulator-min-microvolt = <3200000>;
+		regulator-max-microvolt = <3200000>;
+	};
+};
+
+/*
+ * The SLG51002 camera PMIC on hsi2c_14 at 0x75, sharing the bus with the
+ * LM3644 flash LED. Outputs and voltages are stock akita's.
+ */
+&hsi2c_14 {
+	cam_pmic: slg51002@75 {
+		compatible = "dlg,slg51002";
+		reg = <0x75>;
+		dlg,cs-gpios = <&pmic_2_gpio 0 GPIO_ACTIVE_HIGH>;
+		vin1-2-supply = <&cam_rt6160>;
+		vin3-supply = <&cam_rt6160>;
+		vin4-supply = <&cam_rt6160>;
+		vin5-supply = <&cam_rt6160>;
+		vin6-supply = <&cam_vbuck>;
+		vin7-supply = <&cam_vbuck>;
+		vin8-supply = <&cam_vbuck>;
+
+		regulators {
+			cam_ldo1: ldo1 {
+				regulator-name = "cam-ldo1";
+				regulator-min-microvolt = <2900000>;
+				regulator-max-microvolt = <2900000>;
+			};
+
+			cam_ldo2: ldo2 {
+				regulator-name = "cam-ldo2";
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+			};
+
+			cam_ldo3: ldo3 {
+				regulator-name = "cam-ldo3";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+			};
+
+			cam_ldo4: ldo4 {
+				regulator-name = "cam-ldo4";
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+			};
+
+			cam_ldo5: ldo5 {
+				regulator-name = "cam-ldo5";
+				regulator-min-microvolt = <2800000>;
+				regulator-max-microvolt = <2800000>;
+			};
+
+			cam_ldo6: ldo6 {
+				regulator-name = "cam-ldo6";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <1200000>;
+			};
+
+			cam_ldo7: ldo7 {
+				regulator-name = "cam-ldo7";
+				regulator-min-microvolt = <1200000>;
+				regulator-max-microvolt = <1200000>;
+			};
+
+			cam_ldo8: ldo8 {
+				regulator-name = "cam-ldo8";
+				regulator-min-microvolt = <1100000>;
+				regulator-max-microvolt = <1100000>;
+			};
+
+			cam_sw1: sw1 {
+				regulator-name = "cam-sw1";
+			};
+
+			cam_sw2: sw2 {
+				regulator-name = "cam-sw2";
+			};
+
+			cam_sw3: sw3 {
+				regulator-name = "cam-sw3";
+			};
+
+			cam_sw4: sw4 {
+				regulator-name = "cam-sw4";
+			};
+		};
+	};
+};
+
+&pinctrl_peric0 {
+	cam_mclk1_on: cam-mclk1-on-pins {
+		samsung,pins = "gpp3-0";
+		samsung,pin-function = <GS101_PIN_FUNC_2>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-drv = <GS101_PIN_DRV_5_MA>;
+	};
+
+	cam_mclk1_off: cam-mclk1-off-pins {
+		samsung,pins = "gpp3-0";
+		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <GS101_PIN_PULL_DOWN>;
+		samsung,pin-drv = <GS101_PIN_DRV_5_MA>;
+	};
+
+	cam_mclk2_on: cam-mclk2-on-pins {
+		samsung,pins = "gpp5-0";
+		samsung,pin-function = <GS101_PIN_FUNC_2>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-drv = <GS101_PIN_DRV_5_MA>;
+	};
+
+	cam_mclk2_off: cam-mclk2-off-pins {
+		samsung,pins = "gpp5-0";
+		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <GS101_PIN_PULL_DOWN>;
+		samsung,pin-drv = <GS101_PIN_DRV_5_MA>;
+	};
+
+	cam_mclk4_on: cam-mclk4-on-pins {
+		samsung,pins = "gpp9-0";
+		samsung,pin-function = <GS101_PIN_FUNC_2>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-drv = <GS101_PIN_DRV_5_MA>;
+	};
+
+	cam_mclk4_off: cam-mclk4-off-pins {
+		samsung,pins = "gpp9-0";
+		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <GS101_PIN_PULL_DOWN>;
+		samsung,pin-drv = <GS101_PIN_DRV_5_MA>;
+	};
+};
+
+&usi1 {
+	status = "okay";
+};
+
+/*
+ * OKSOKO, rear main camera. Stock's power-up: LDO12S, SLG LDO5/4/1/3,
+ * S2MPG15 GPIO2, reset released, MCLK on 1 ms later. The sensor is
+ * identified from its model-ID registers before a driver exists.
+ */
+&hsi2c_1 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	camera-oksoko@1a {
+		compatible = "google,gs201-camera-power-test";
+		reg = <0x1a>;
+		clocks = <&cmu_top CLK_DOUT_CIS_CLK3>;
+		assigned-clocks = <&cmu_top CLK_DOUT_CIS_CLK3>;
+		assigned-clock-rates = <24576000>;
+		pinctrl-names = "on", "off";
+		pinctrl-0 = <&cam_mclk4_on>;
+		pinctrl-1 = <&cam_mclk4_off>;
+		reset-gpios = <&gpp2 2 GPIO_ACTIVE_LOW>;
+		google,supply-names = "camio", "ldo5", "ldo4", "ldo1", "ldo3", "lven";
+		camio-supply = <&camio_1v8>;
+		ldo5-supply = <&cam_ldo5>;
+		ldo4-supply = <&cam_ldo4>;
+		ldo1-supply = <&cam_ldo1>;
+		ldo3-supply = <&cam_ldo3>;
+		lven-supply = <&cam_oksoko_lven>;
+		google,supply-on-delays-us = <0 0 0 0 0 1000>;
+		google,supply-off-delays-us = <0 0 0 0 0 0>;
+		google,mclk-delay-us = <2000>;
+		google,reset-delay-us = <0>;
+		google,reset-before-mclk;
+		google,readable-registers = <0x0000 0x0001 0x0016 0x0017>;
+	};
+};
+
+&usi2 {
+	status = "okay";
+};
+
+/* LESHEN, front camera: LDO12S, SLG LDO2/7, reset released, MCLK. */
+&hsi2c_2 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	camera-leshen@1a {
+		compatible = "google,gs201-camera-power-test";
+		reg = <0x1a>;
+		clocks = <&cmu_top CLK_DOUT_CIS_CLK1>;
+		assigned-clocks = <&cmu_top CLK_DOUT_CIS_CLK1>;
+		assigned-clock-rates = <24576000>;
+		pinctrl-names = "on", "off";
+		pinctrl-0 = <&cam_mclk2_on>;
+		pinctrl-1 = <&cam_mclk2_off>;
+		reset-gpios = <&gpp4 2 GPIO_ACTIVE_LOW>;
+		google,supply-names = "camio", "ldo2", "ldo7";
+		camio-supply = <&camio_1v8>;
+		ldo2-supply = <&cam_ldo2>;
+		ldo7-supply = <&cam_ldo7>;
+		google,supply-on-delays-us = <0 0 1000>;
+		google,supply-off-delays-us = <0 0 0>;
+		google,mclk-delay-us = <0>;
+		google,reset-delay-us = <0>;
+		google,reset-before-mclk;
+		google,readable-registers = <0x0000 0x0001 0x0016 0x0017>;
+	};
+};
+
+&usi3 {
+	status = "okay";
+};
+
+/* LESHEN-UW, rear ultrawide: LDO12S, SLG LDO2/6, reset released, MCLK. */
+&hsi2c_3 {
+	status = "okay";
+	clock-frequency = <400000>;
+
+	camera-leshen-uw@1a {
+		compatible = "google,gs201-camera-power-test";
+		reg = <0x1a>;
+		clocks = <&cmu_top CLK_DOUT_CIS_CLK0>;
+		assigned-clocks = <&cmu_top CLK_DOUT_CIS_CLK0>;
+		assigned-clock-rates = <24576000>;
+		pinctrl-names = "on", "off";
+		pinctrl-0 = <&cam_mclk1_on>;
+		pinctrl-1 = <&cam_mclk1_off>;
+		reset-gpios = <&gpp6 3 GPIO_ACTIVE_LOW>;
+		google,supply-names = "camio", "ldo2", "ldo6";
+		camio-supply = <&camio_1v8>;
+		ldo2-supply = <&cam_ldo2>;
+		ldo6-supply = <&cam_ldo6>;
+		google,supply-on-delays-us = <0 0 1000>;
+		google,supply-off-delays-us = <0 0 0>;
+		google,mclk-delay-us = <1000>;
+		google,reset-delay-us = <0>;
+		google,reset-before-mclk;
+		google,readable-registers = <0x0000 0x0001 0x0016 0x0017>;
+	};
+};
