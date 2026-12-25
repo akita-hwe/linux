@@ -496,6 +496,25 @@
 		cirrus,lra-redc-micro-ohms = <13000000>;
 		cirrus,vpbr-threshold-microvolt = <3008000>;
 	};
+
+	/*
+	 * ST54L NFC controller at 0x08 on the same bus (stock DTBO's
+	 * st21nfc@8): plain NCI over I2C through nxp-nci, as on the Pixel 8
+	 * Pro and 9a. Stock pins: interrupt gpa7-6, enable/reset gph1-6,
+	 * power-idle gph1-3. The reference clock is the PMU's NFC pad
+	 * (stock pmu_clk_pad 0x3e84), clock 0 of the PMU node. The eSE half
+	 * (reset gph1-5 on HSI1) is deliberately not described or touched.
+	 */
+	nfc: nfc@8 {
+		compatible = "st,st54l", "nxp,nxp-nci-i2c";
+		reg = <0x08>;
+		clocks = <&pmu_system_controller 0>;
+		interrupts-extended = <&gpa7 6 IRQ_TYPE_LEVEL_HIGH>;
+		enable-gpios = <&gph1 6 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&nfc_en &nfc_pidle>;
+		pinctrl-names = "default";
+		status = "okay";
+	};
 };
 
 /*
@@ -667,6 +686,21 @@
 
 &pinctrl_hsi1 {
 	status = "okay";
+
+	/* NFC enable/reset and power-idle lines, stock akita's pin groups */
+	nfc_en: nfc-en-pins {
+		samsung,pins = "gph1-6";
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-con-pdn = <GS101_PIN_PDN_PREV>;
+		samsung,pin-pud-pdn = <GS101_PIN_PULL_NONE>;
+	};
+
+	nfc_pidle: nfc-pidle-pins {
+		samsung,pins = "gph1-3";
+		samsung,pin-pud = <GS101_PIN_PULL_DOWN>;
+		samsung,pin-con-pdn = <GS101_PIN_PDN_PREV>;
+		samsung,pin-pud-pdn = <GS101_PIN_PULL_DOWN>;
+	};
 };
 
 &pinctrl_hsi2 {
