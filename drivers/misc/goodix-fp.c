@@ -469,6 +469,8 @@ static int gfp_probe(struct platform_device *pdev)
 
 static const struct of_device_id gfp_of_match[] = {
 	{ .compatible = "goodix,g7-udfps" },
+	/* Google's stock DTBO node on akita (and the other Pixels) */
+	{ .compatible = "goodix,fingerprint" },
 	{ /* sentinel */ }
 };
 MODULE_DEVICE_TABLE(of, gfp_of_match);
