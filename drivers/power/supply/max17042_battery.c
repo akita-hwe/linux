@@ -205,6 +205,26 @@ static int max17042_get_temperature(struct max17042_chip *chip, int *temp)
 	return 0;
 }
 
+/*
+ * The MAX77759 charger's status, when its driver is loaded. The gauge
+ * reaches 100 % and its current sign crosses zero before the charger
+ * terminates, so the charger's Full is what ends the charge.
+ */
+static int max17042_charger_status(void)
+{
+	struct power_supply *chg;
+	union power_supply_propval val;
+	int ret;
+
+	chg = power_supply_get_by_name("max77759-charger");
+	if (!chg)
+		return -ENODEV;
+	ret = power_supply_get_property(chg, POWER_SUPPLY_PROP_STATUS, &val);
+	power_supply_put(chg);
+
+	return ret ? ret : val.intval;
+}
+
 static int max17042_get_status(struct max17042_chip *chip, int *status)
 {
 	int ret, charge_full, charge_now;
@@ -215,6 +235,11 @@ static int max17042_get_status(struct max17042_chip *chip, int *status)
 	ret = power_supply_am_i_supplied(chip->battery);
 	if (ret == 0) {
 		*status = POWER_SUPPLY_STATUS_DISCHARGING;
+		return 0;
+	}
+
+	if (max17042_charger_status() == POWER_SUPPLY_STATUS_FULL) {
+		*status = POWER_SUPPLY_STATUS_FULL;
 		return 0;
 	}
 
@@ -420,7 +445,9 @@ static int max17042_get_property(struct power_supply *psy,
 
 		val->intval = data * MAX17042_VOLTAGE_LSB;
 		break;
-	case POWER_SUPPLY_PROP_CAPACITY:
+	case POWER_SUPPLY_PROP_CAPACITY: {
+		int chg_status;
+
 		if (chip->enable_current_sense)
 			ret = regmap_read(map, MAX17042_RepSOC, &data);
 		else
@@ -429,7 +456,19 @@ static int max17042_get_property(struct power_supply *psy,
 			return ret;
 
 		val->intval = data >> 8;
+		/*
+		 * The gauge reaches 100 % while the charger is still in CV at
+		 * 4.48 V. Show 99 % while it is still Charging, and 100 % only
+		 * once the charger reports Full.
+		 */
+		chg_status = max17042_charger_status();
+		if (chg_status == POWER_SUPPLY_STATUS_FULL)
+			val->intval = 100;
+		else if (val->intval >= 100 &&
+			 chg_status == POWER_SUPPLY_STATUS_CHARGING)
+			val->intval = 99;
 		break;
+	}
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
 		ret = regmap_read(map, MAX17042_DesignCap, &data);
 		if (ret < 0)
