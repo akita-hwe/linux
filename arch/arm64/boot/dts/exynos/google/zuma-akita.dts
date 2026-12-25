@@ -295,7 +295,37 @@
 				regulator-min-microvolt = <1600000>;
 				regulator-max-microvolt = <1950000>;
 			};
+
+			/*
+			 * L15S_UDFPS_AVDD: the fingerprint sensor's 3.3 V
+			 * analog supply (stock's always-on rail). The goodix
+			 * driver switches it around the sensor.
+			 */
+			ldo15s: ldo15s {
+				regulator-name = "udfps-3v3";
+				regulator-min-microvolt = <3300000>;
+				regulator-max-microvolt = <3300000>;
+			};
 		};
+	};
+};
+
+/*
+ * Goodix optical under-display fingerprint sensor. Its SPI bus belongs to
+ * Trusty (the g7a.app trusted application), so the AP node describes only
+ * the lines Linux drives: the event line gpa7-3 (stock DTBO IRQ, pulled up)
+ * and the active-low reset gpp1-0, plus the LDO15S rail. Stock's DTBO node
+ * has compatible "goodix,fingerprint"; the driver matches either.
+ */
+/ {
+	fingerprint {
+		compatible = "goodix,g7-udfps";
+		interrupt-parent = <&gpa7>;
+		interrupts = <3 IRQ_TYPE_EDGE_RISING>;
+		reset-gpios = <&gpp1 0 GPIO_ACTIVE_LOW>;
+		vdd-supply = <&ldo15s>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&fp_irq &fp_rst>;
 	};
 };
 
@@ -611,6 +641,27 @@
 		samsung,pin-drv = <GS101_PIN_DRV_2_5_MA>;
 		samsung,pin-con-pdn = <GS101_PIN_PDN_PREV>;
 		samsung,pin-pud-pdn = <GS101_PIN_PULL_DOWN>;
+	};
+};
+
+/* The fingerprint sensor's IRQ (gpa7-3) and reset (gpp1-0), as stock DTBO */
+&pinctrl_gpio_alive {
+	fp_irq: fp-irq-pins {
+		samsung,pins = "gpa7-3";
+		samsung,pin-function = <GS101_PIN_FUNC_EINT>;
+		samsung,pin-pud = <GS101_PIN_PULL_UP>;
+		samsung,pin-drv = <GS101_PIN_DRV_2_5_MA>;
+	};
+};
+
+&pinctrl_peric0 {
+	fp_rst: fp-rst-pins {
+		samsung,pins = "gpp1-0";
+		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
+		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+		samsung,pin-con-pdn = <GS101_PIN_PDN_PREV>;
+		samsung,pin-pud-pdn = <GS101_PIN_PULL_NONE>;
+		samsung,pin-drv = <GS101_PIN_DRV_2_5_MA>;
 	};
 };
 
