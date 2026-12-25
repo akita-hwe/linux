@@ -269,9 +269,12 @@
 	};
 
 	/*
-	 * The sub PMIC (S2MPG15): the sensors' two rails. Stock's ranges; the
-	 * AoC switches these rails (off/on before its firmware load resets the
-	 * I3C LSM6DSV), so they must be real regulators, not fixed always-on.
+	 * The sub PMIC (S2MPG15): the sensors' two rails and the GNSS
+	 * receiver's three. Stock's ranges; the AoC switches the sensor rails
+	 * (off/on before its firmware load resets the I3C LSM6DSV), so they
+	 * must be real regulators, not fixed always-on. The GNSS rails are
+	 * always-on in stock's base DT and power the S5300's Kepler core, RF
+	 * front end and auxiliary circuits.
 	 */
 	pmic-2 {
 		compatible = "samsung,s2mpg15-pmic";
@@ -300,6 +303,28 @@
 				regulator-name = "sensor-1v8";
 				regulator-min-microvolt = <1600000>;
 				regulator-max-microvolt = <1950000>;
+			};
+
+			/* L9S_GNSS_CORE, L10S_GNSS_RF and L11S_GNSS_AUX. */
+			ldo9s: ldo9s {
+				regulator-name = "vdd_gnss_core";
+				regulator-min-microvolt = <725000>;
+				regulator-max-microvolt = <1300000>;
+				regulator-always-on;
+			};
+
+			ldo10s: ldo10s {
+				regulator-name = "vdd_gnss_rf";
+				regulator-min-microvolt = <1600000>;
+				regulator-max-microvolt = <1950000>;
+				regulator-always-on;
+			};
+
+			ldo11s: ldo11s {
+				regulator-name = "vdd_gnss_aux";
+				regulator-min-microvolt = <1600000>;
+				regulator-max-microvolt = <1950000>;
+				regulator-always-on;
 			};
 
 			/*
@@ -892,9 +917,11 @@
 
 /*
  * The Kepler GNSS core's data link, 64-byte blocks on USI3 of HSI0 (stock
- * akita's spi_21). The bus keeps zuma's port configuration and the stock
- * 3.125 MHz and feedback delay 0; it has no pin group and runs on the
- * bootloader's pin state.
+ * akita's spi_21). The bus keeps zuma's port configuration and stock's
+ * 3.125 MHz; feedback delay 2 is needed for clean sampling with the
+ * mainline SPI controller (the as-brought-up tegu GNSS link also used 2,
+ * while stock's vendor SPI driver works with 0). It has no pin group and
+ * runs on the bootloader's pin state.
  */
 &usi3_hsi0 {
 	status = "okay";
@@ -909,7 +936,7 @@
 		spi-max-frequency = <3125000>;
 
 		controller-data {
-			samsung,spi-feedback-delay = <0>;
+			samsung,spi-feedback-delay = <2>;
 		};
 	};
 };
