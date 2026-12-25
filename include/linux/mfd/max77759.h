@@ -95,6 +95,8 @@
 #define MAX77759_CHGR_REG_CHG_CNFG_02                  0xbb
 #define   MAX77759_CHGR_REG_CHG_CNFG_02_CHGCC          GENMASK(5, 0)
 #define MAX77759_CHGR_REG_CHG_CNFG_03                  0xbc
+#define   MAX77759_CHGR_REG_CHG_CNFG_03_TO_TIME        GENMASK(5, 3)
+#define   MAX77759_CHGR_REG_CHG_CNFG_03_TO_ITH         GENMASK(2, 0)
 #define MAX77759_CHGR_REG_CHG_CNFG_04                  0xbd
 #define   MAX77759_CHGR_REG_CHG_CNFG_04_CHG_CV_PRM     GENMASK(5, 0)
 #define MAX77759_CHGR_REG_CHG_CNFG_05                  0xbe
@@ -103,6 +105,7 @@
 #define MAX77759_CHGR_REG_CHG_CNFG_07                  0xc0
 #define MAX77759_CHGR_REG_CHG_CNFG_08                  0xc1
 #define MAX77759_CHGR_REG_CHG_CNFG_09                  0xc2
+#define   MAX77759_CHGR_REG_CHG_CNFG_09_NO_AUTOIBUS    BIT(7)
 #define   MAX77759_CHGR_REG_CHG_CNFG_09_CHGIN_ILIM     GENMASK(6, 0)
 #define MAX77759_CHGR_REG_CHG_CNFG_10                  0xc3
 #define MAX77759_CHGR_REG_CHG_CNFG_11                  0xc4

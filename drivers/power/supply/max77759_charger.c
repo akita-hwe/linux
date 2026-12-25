@@ -22,6 +22,7 @@
 #include <linux/regmap.h>
 #include <linux/regulator/driver.h>
 #include <linux/string_choices.h>
+#include <linux/thermal.h>
 #include <linux/workqueue.h>
 
 /* Default values for Fast Charge Current & Float Voltage */
@@ -51,6 +52,27 @@ static bool temp_guard;
 module_param(temp_guard, bool, 0644);
 MODULE_PARM_DESC(temp_guard,
 		 "Limit charging by battery temperature as the stock phone does: no charge below 0 or from 55 C, lower float voltage and current outside 10-46 C. Reads the battery power supply named by guard_psy every 30 s while awake: s2idle stops the guard, and the charge thresholds with it. Default off.");
+
+/*
+ * Coarse thermal mitigation from the CPU/GPU thermal zones. The zones come
+ * from the ACPM TMU (big/mid/little/gpu-thermal). It is a safety backstop for
+ * charging power, not a substitute for the hardware trips, and it runs with
+ * the same awake-only work as the battery guard.
+ */
+#define THERMAL_PERIOD_MS	5000
+#define THERMAL_NLEVELS		5
+#define THERMAL_HYST_MC		3000
+
+static bool thermal_guard;
+module_param(thermal_guard, bool, 0644);
+MODULE_PARM_DESC(thermal_guard,
+		 "Throttle charging from the CPU/GPU thermal zones: full current below 55 C, 75/50/25 % below 62/68/75 C, charging inhibited at 75 C and up, with 3 C hysteresis. Polls every 5 s while awake. Default off.");
+
+static const char *const thermal_zone_names[] = {
+	"big-thermal", "mid-thermal", "little-thermal", "gpu-thermal"
+};
+static const int thermal_enter_mc[] = { 55000, 62000, 68000, 75000 };
+static const u8 thermal_pct[THERMAL_NLEVELS] = { 100, 75, 50, 25, 0 };
 
 static char guard_psy[32] = "max170xx_battery";
 module_param_string(guard_psy, guard_psy, sizeof(guard_psy), 0444);
@@ -82,10 +104,14 @@ struct guard_table {
 	u8 cc_pct[GUARD_NBANDS][GUARD_MAX_TIERS];
 };
 
-/* Google's gs201 table, for every board without a table of its own */
+/*
+ * Conservative generic table (the gs201 step shape): 4.48 V is the battery
+ * design maximum used by the akita pack. Boards with a table of their own
+ * use guard_table_husky().
+ */
 static const struct guard_table guard_table_default = {
 	.ntiers = 3,
-	.cv_mv = { 4200, 4300, 4450 },
+	.cv_mv = { 4200, 4300, 4480 },
 	.cc_pct = {
 		{  30, 10,  0 },	/*  0-10 C */
 		{  50, 30, 30 },	/* 10-20 C */
@@ -187,6 +213,10 @@ struct max77759_charger {
 	bool guard_no_reading;	/* inhibited for want of a reading */
 	int guard_tier;
 	const struct guard_table *guard_table;
+
+	/* CPU/GPU thermal-zone guard */
+	int thermal_level;	/* -1: no reading, 0..4: 100..0 % */
+	bool thermal_missing_logged;
 	u32 fv_max_mv;		/* limits from the battery description */
 	u32 cc_max_ua;
 	u32 design_uah;
@@ -510,8 +540,17 @@ static int set_input_current_limit(struct max77759_charger *chg, int ilim_ua)
 
 	linear_range_get_selector_within(chgin_ilim_ranges, ilim_ua, &regval);
 
-	return regmap_update_bits(chg->regmap, MAX77759_CHGR_REG_CHG_CNFG_09,
+	/*
+	 * Disable AUTOIBUS together with the limit, as the stock charger
+	 * driver does: BC1.2 detection otherwise raises the effective input
+	 * limit above CHGIN_ILIM (for example a CDP/DCP source can pull more
+	 * than the 500 mA we program), defeating the input-current cap.
+	 */
+	return regmap_update_bits(chg->regmap,
+				  MAX77759_CHGR_REG_CHG_CNFG_09,
+				  MAX77759_CHGR_REG_CHG_CNFG_09_NO_AUTOIBUS |
 				  MAX77759_CHGR_REG_CHG_CNFG_09_CHGIN_ILIM,
+				  MAX77759_CHGR_REG_CHG_CNFG_09_NO_AUTOIBUS |
 				  regval);
 }
 
@@ -912,6 +951,21 @@ static int max77759_charger_init(struct max77759_charger *chg)
 	if (ret)
 		goto relock;
 
+	/*
+	 * Terminate at 300 mA and use the shortest top-off timer (30 s).
+	 * The reset defaults (200 mA, 30 min top-off) leave the charger
+	 * reporting Charging long after the gauge reaches 100 % at the
+	 * 4.48 V float. 400 mA stopped too early (98 % at the gauge);
+	 * TO_ITH step n is (150 + 50 * n) mA, TO_TIME 0 is 30 s.
+	 */
+	ret = regmap_update_bits(chg->regmap, MAX77759_CHGR_REG_CHG_CNFG_03,
+				 MAX77759_CHGR_REG_CHG_CNFG_03_TO_ITH |
+				 MAX77759_CHGR_REG_CHG_CNFG_03_TO_TIME,
+				 FIELD_PREP(MAX77759_CHGR_REG_CHG_CNFG_03_TO_ITH, 3) |
+				 FIELD_PREP(MAX77759_CHGR_REG_CHG_CNFG_03_TO_TIME, 0));
+	if (ret)
+		goto relock;
+
 	return unlock_prot_regs(chg, false);
 
 relock:
@@ -1141,6 +1195,45 @@ static const struct guard_table *guard_select_table(void)
 	return &guard_table_default;
 }
 
+static int thermal_level_next(int cur, int max_mc)
+{
+	int lvl = 0;
+
+	while (lvl < THERMAL_NLEVELS - 1 && max_mc >= thermal_enter_mc[lvl])
+		lvl++;
+
+	if (cur < 0 || lvl > cur)
+		return lvl;
+	while (cur > 0 && max_mc < thermal_enter_mc[cur - 1] - THERMAL_HYST_MC)
+		cur--;
+	return cur;
+}
+
+static int thermal_read_max_mc(int *max_mc)
+{
+	int best = -1, temp;
+	bool found = false;
+	size_t i;
+
+	for (i = 0; i < ARRAY_SIZE(thermal_zone_names); i++) {
+		struct thermal_zone_device *tz;
+
+		tz = thermal_zone_get_zone_by_name(thermal_zone_names[i]);
+		if (IS_ERR(tz))
+			continue;
+		if (thermal_zone_get_temp(tz, &temp))
+			continue;
+		if (!found || temp > best)
+			best = temp;
+		found = true;
+	}
+
+	if (!found)
+		return -ENODEV;
+	*max_mc = best;
+	return 0;
+}
+
 static int guard_read(int *decic, int *uv)
 {
 	union power_supply_propval val;
@@ -1214,6 +1307,8 @@ static void guard_release(struct max77759_charger *chg)
 		return;
 	chg->guard_active = false;
 	chg->guard_band = -2;
+	chg->thermal_level = -1;
+	chg->thermal_missing_logged = false;
 	dev_info(chg->dev, "temperature guard off\n");
 }
 
@@ -1306,10 +1401,11 @@ static void guard_work_item(struct work_struct *work)
 	struct max77759_charger *chg =
 		container_of(work, struct max77759_charger, guard_work.work);
 	const struct guard_table *tbl = chg->guard_table;
-	int decic = 0, uv = 0, band, tier;
-	unsigned int next_ms = GUARD_PERIOD_MS;
-	bool read_ok;
-	u32 fv, cc;
+	int decic = 0, uv = 0, band = -1, tier = 0, max_mc = 0;
+	unsigned int next_ms = thermal_guard ? THERMAL_PERIOD_MS :
+					       GUARD_PERIOD_MS;
+	bool read_ok, inhibit = false;
+	u32 fv = chg->fv_max_mv, cc = chg->cc_max_ua;
 
 	/*
 	 * The charge thresholds first: a stop they call for is in place
@@ -1317,7 +1413,7 @@ static void guard_work_item(struct work_struct *work)
 	 */
 	stop_work(chg);
 
-	if (!temp_guard) {
+	if (!temp_guard && !thermal_guard) {
 		WRITE_ONCE(chg->guard_no_reading, false);
 		if (chg->guard_active)
 			guard_release(chg);
@@ -1327,52 +1423,101 @@ static void guard_work_item(struct work_struct *work)
 	if (!chg->guard_active) {
 		chg->guard_active = true;
 		chg->guard_band = -2;
-		dev_info(chg->dev, "temperature guard on (%s)\n", guard_psy);
+		chg->thermal_level = -1;
+		if (temp_guard)
+			dev_info(chg->dev, "temperature guard on (%s)\n",
+				 guard_psy);
+		if (thermal_guard)
+			dev_info(chg->dev, "thermal guard on\n");
 	}
 
-	/*
-	 * No reading, no charging. A missing reading is usually the gauge
-	 * still starting (it answers once its model load is done), so look
-	 * again soon instead of a guard period later.
-	 */
-	read_ok = !guard_read(&decic, &uv);
-	WRITE_ONCE(chg->guard_no_reading, !read_ok);
-	if (!read_ok)
-		next_ms = GUARD_RETRY_MS;
-	band = read_ok ? guard_next_band(tbl, chg->guard_band, decic) : -1;
+	if (temp_guard) {
+		/*
+		 * No reading, no charging. A missing reading is usually the
+		 * gauge still starting (it answers once its model load is
+		 * done), so look again soon instead of a guard period later.
+		 */
+		read_ok = !guard_read(&decic, &uv);
+		WRITE_ONCE(chg->guard_no_reading, !read_ok);
+		if (!read_ok)
+			next_ms = GUARD_RETRY_MS;
+		band = read_ok ?
+		       guard_next_band(tbl, chg->guard_band, decic) : -1;
 
-	if (band < 0) {
-		if (chg->guard_band != -1 && !read_ok)
-			dev_warn(chg->dev, "no reading from %s: charging inhibited\n",
-				 guard_psy);
-		else if (chg->guard_band != -1)
-			dev_info(chg->dev, "battery %s%d.%d C: charging inhibited\n",
-				 decic < 0 ? "-" : "", abs(decic) / 10,
-				 abs(decic) % 10);
-		chg->guard_band = -1;
+		if (band < 0) {
+			if (chg->guard_band != -1 && !read_ok)
+				dev_warn(chg->dev,
+					 "no reading from %s: charging inhibited\n",
+					 guard_psy);
+			else if (chg->guard_band != -1)
+				dev_info(chg->dev,
+					 "battery %s%d.%d C: charging inhibited\n",
+					 decic < 0 ? "-" : "", abs(decic) / 10,
+					 abs(decic) % 10);
+			chg->guard_band = -1;
+			inhibit = true;
+		} else {
+			/* A new band starts again from the lowest tier */
+			if (band != chg->guard_band)
+				chg->guard_tier = 0;
+			tier = guard_next_tier(tbl, band, chg->guard_tier,
+					       uv);
+			guard_limits(tbl, band, tier, chg->design_uah,
+				     chg->fv_max_mv, chg->cc_max_ua, &fv, &cc);
+		}
+	} else {
+		WRITE_ONCE(chg->guard_no_reading, false);
+	}
+
+	if (thermal_guard) {
+		int level;
+
+		if (thermal_read_max_mc(&max_mc)) {
+			if (!chg->thermal_missing_logged) {
+				dev_warn(chg->dev,
+					 "thermal guard: no CPU/GPU thermal zone reading; charge throttling unavailable\n");
+				chg->thermal_missing_logged = true;
+			}
+			chg->thermal_level = -1;
+		} else {
+			chg->thermal_missing_logged = false;
+			level = thermal_level_next(chg->thermal_level, max_mc);
+			if (level != chg->thermal_level) {
+				dev_info(chg->dev,
+					 "thermal guard: CPU/GPU %s%d.%d C, charge current %u %%\n",
+					 max_mc < 0 ? "-" : "",
+					 abs(max_mc) / 1000, (abs(max_mc) % 1000) / 100,
+					 thermal_pct[level]);
+			}
+			chg->thermal_level = level;
+			if (level == THERMAL_NLEVELS - 1) {
+				inhibit = true;
+			} else {
+				cc = div_u64((u64)cc * thermal_pct[level], 100);
+			}
+		}
+	}
+
+	if (inhibit) {
 		guard_set_inhibit(chg, true);
 		goto out;
 	}
 
-	/* A new band starts again from the lowest tier */
-	if (band != chg->guard_band)
-		chg->guard_tier = 0;
-	tier = guard_next_tier(tbl, band, chg->guard_tier, uv);
-	guard_limits(tbl, band, tier, chg->design_uah, chg->fv_max_mv,
-		     chg->cc_max_ua, &fv, &cc);
-
 	if (guard_apply(chg, fv, cc))
 		goto out;
 
-	if (band != chg->guard_band || tier != chg->guard_tier)
+	if (temp_guard && band >= 0 &&
+	    (band != chg->guard_band || tier != chg->guard_tier))
 		dev_info(chg->dev,
 			 "battery %s%d.%d C, %d mV: band %d-%d C, float %u mV, charge %u uA\n",
 			 decic < 0 ? "-" : "", abs(decic) / 10, abs(decic) % 10,
 			 uv / 1000,
 			 guard_temp_decic[band] / 10, guard_temp_decic[band + 1] / 10,
 			 fv, cc);
-	chg->guard_band = band;
-	chg->guard_tier = tier;
+	if (temp_guard && band >= 0) {
+		chg->guard_band = band;
+		chg->guard_tier = tier;
+	}
 out:
 	schedule_delayed_work(&chg->guard_work, msecs_to_jiffies(next_ms));
 }
@@ -1504,6 +1649,7 @@ static int max77759_charger_probe(struct platform_device *pdev)
 	 * unregisters the notifier before it cancels the work.
 	 */
 	chg->guard_band = -2;
+	chg->thermal_level = -1;
 	chg->guard_table = guard_select_table();
 	ret = devm_delayed_work_autocancel(dev, &chg->guard_work, guard_work_item);
 	if (ret)
