@@ -89,6 +89,23 @@
 	};
 
 	/*
+	 * The external 5 V boost that sources VBUS in host mode (stock:
+	 * max77759,ext-otg-only, its enable "bst-on" on MAX77759 GPIO5, line 0
+	 * here). It reaches the connector through a load switch the TCPC
+	 * drives (maxim,ext-boost-load-switch). The MAX77759's own reverse
+	 * boost is not used on this board.
+	 */
+	vbus_ext_boost: regulator-vbus-ext-boost {
+		compatible = "regulator-fixed";
+		regulator-name = "vbus-ext-boost";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&max77759_gpio 0 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <5000>;
+	};
+
+	/*
 	 * The pack, for the fuel gauge and the charger cell. 4486 mAh is the
 	 * design capacity the stock phone's gauge reports
 	 * (charge_full_design); Google's charger node names 4404 mAh. The
@@ -598,23 +615,50 @@
 		interrupts-extended = <&gpa8 3 IRQ_TYPE_LEVEL_LOW>;
 		pinctrl-0 = <&typec_int>;
 		pinctrl-names = "default";
+		vbus-supply = <&vbus_ext_boost>;
+		maxim,ext-boost-load-switch;
 
 		/*
-		 * Fixed sink PDOs only: 5 V / 3 A and 9 V / 2.2 A. No source
-		 * path, OTG boost or PPS yet.
+		 * Dual role as stock: try-sink, so a charger or a powered hub
+		 * keeps the phone a sink, and one 5 V / 900 mA source PDO for an
+		 * unpowered hub or a bus-powered device, sourced from the
+		 * external boost through the TCPC's load switch. MAX77759 GPIO6
+		 * is the VBUS input switch (stock in-switch-gpio): leave it.
+		 * Sink PDOs as before (5 V / 3 A, 9 V / 2.2 A); PD is on.
 		 */
 		connector {
 			compatible = "usb-c-connector";
 			label = "USB-C";
 			data-role = "dual";
-			power-role = "sink";
+			power-role = "dual";
+			try-power-role = "sink";
 			self-powered;
 			op-sink-microwatt = <2600000>;
+			source-pdos = <PDO_FIXED(5000, 900,
+						 (PDO_FIXED_SUSPEND
+						  | PDO_FIXED_USB_COMM
+						  | PDO_FIXED_DATA_SWAP
+						  | PDO_FIXED_DUAL_ROLE))>;
 			sink-pdos = <PDO_FIXED(5000, 3000,
-					       PDO_FIXED_USB_COMM |
-					       PDO_FIXED_DATA_SWAP)
+					       (PDO_FIXED_DATA_SWAP
+						| PDO_FIXED_USB_COMM
+						| PDO_FIXED_HIGHER_CAP
+						| PDO_FIXED_DUAL_ROLE))
 				     PDO_FIXED(9000, 2200, 0)>;
 			pd-revision = /bits/ 8 <0x3 0x1 0x1 0x8>;
+
+			ports {
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				port@1 {
+					reg = <1>;
+
+					usbc0_role_sw: endpoint {
+						remote-endpoint = <&usbdrd_dwc3_role_switch>;
+					};
+				};
+			};
 		};
 	};
 
@@ -639,7 +683,7 @@
 		/* for the charger cell */
 		monitored-battery = <&battery>;
 
-		gpio {
+		max77759_gpio: gpio {
 			compatible = "maxim,max77759-gpio";
 			gpio-controller;
 			#gpio-cells = <2>;
@@ -896,7 +940,16 @@
 };
 
 &usb_dwc3 {
+	dr_mode = "otg";
+	usb-role-switch;
+	role-switch-default-mode = "peripheral";
 	status = "okay";
+
+	port {
+		usbdrd_dwc3_role_switch: endpoint {
+			remote-endpoint = <&usbc0_role_sw>;
+		};
+	};
 };
 
 &usb_hsphy {
