@@ -66,6 +66,10 @@ struct max_tcpci_chip {
 	enum contamiant_state contaminant_state;
 	bool veto_vconn_swap;
 	struct regulator *vbus_reg;
+	bool ext_bst_lsw;	/* vbus_reg reaches VBUS through EXTBST_CTRL */
+	struct mutex ext_bst_lock;	/* EXTBST_CTRL and the two below */
+	bool ext_bst_lsw_closed;	/* what was last written to EXTBST_CTRL */
+	bool ext_bst_shutdown;		/* never close the switch again */
 	const struct max_tcpci_variant *variant;
 };
 
