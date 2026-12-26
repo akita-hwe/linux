@@ -36,6 +36,14 @@ properties:
   vbus-supply:
     description: Regulator to control sourcing Vbus.
 
+  maxim,ext-boost-load-switch:
+    type: boolean
+    description:
+      The vbus-supply is an external boost that reaches the connector
+      through a load switch driven by the TCPC's vendor EXTBST_CTRL
+      register. The load switch is closed after vbus-supply is enabled and
+      opened before it is disabled.
+
 required:
   - compatible
   - reg
