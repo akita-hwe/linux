@@ -361,6 +361,7 @@ static const struct regmap_range zuma_pmu_registers[] = {
 	regmap_reg_range(ZUMA_HSI0_STATUS, ZUMA_HSI0_STATUS),
 	/* PHY isolation */
 	regmap_reg_range(GS101_PHY_CTRL_USB20, GS101_PHY_CTRL_USB20),
+	regmap_reg_range(GS101_PHY_CTRL_USBDP, GS101_PHY_CTRL_USBDP),
 	regmap_reg_range(ZUMA_PHY_CTRL_CAM, ZUMA_PHY_CTRL_CAM),
 	regmap_reg_range(ZUMA_PHY_CTRL_UFS, ZUMA_PHY_CTRL_UFS),
 	regmap_reg_range(ZUMA_PHY_CTRL_PCIE0, ZUMA_PHY_CTRL_PCIE0),

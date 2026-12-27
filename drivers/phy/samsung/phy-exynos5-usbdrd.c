@@ -409,6 +409,88 @@
 #define HS_TX_COEF_MAP_0_SSTX_LEVEL		GENMASK(11, 6)
 #define HS_TX_COEF_MAP_0_SSTX_PRE_SHOOT		GENMASK(5, 0)
 
+/* Synopsys USBDP combo PHY on zuma (USB3/DP PHY, 0x11130000) */
+#define ZUMA_USBDP_PHY_RST_CTRL			0x0000
+#define ZUMA_USBDP_PHY_RESET			BIT(0)
+#define ZUMA_USBDP_PHY_RESET_OVRD_EN		BIT(1)
+#define ZUMA_USBDP_PIPE_LANE0_RESET_N		BIT(4)
+#define ZUMA_USBDP_PIPE_LANE0_RESET_N_OVRD_EN	BIT(5)
+
+#define ZUMA_USBDP_PHY_CR_PARA_CON0		0x0004
+#define ZUMA_USBDP_CR_PARA_SEL			BIT(0)
+#define ZUMA_USBDP_CR_PARA_ACK			BIT(4)
+#define ZUMA_USBDP_CR_PARA_CLK			BIT(8)
+#define ZUMA_USBDP_CR_PARA_ADDR			GENMASK(31, 16)
+
+#define ZUMA_USBDP_PHY_CR_PARA_CON1		0x0008
+#define ZUMA_USBDP_CR_PARA_RD_EN		BIT(0)
+#define ZUMA_USBDP_CR_PARA_RD_DATA		GENMASK(31, 16)
+
+#define ZUMA_USBDP_PHY_CR_PARA_CON2		0x000c
+#define ZUMA_USBDP_CR_PARA_WR_EN		BIT(0)
+#define ZUMA_USBDP_CR_PARA_WR_DATA		GENMASK(31, 16)
+
+#define ZUMA_USBDP_PHY_CONFIG0			0x0100
+#define ZUMA_USBDP_ANA_PWR_EN			BIT(1)
+#define ZUMA_USBDP_SS_MPLLA_SSC_EN		BIT(21)
+
+#define ZUMA_USBDP_PHY_CONFIG2			0x0108
+#define ZUMA_USBDP_TEST_POWERDOWN		BIT(24)
+
+#define ZUMA_USBDP_PHY_SRAM_CON			0x0110
+#define ZUMA_USBDP_SRAM_BYPASS			BIT(0)
+#define ZUMA_USBDP_SRAM_EXT_LD_DONE		BIT(1)
+#define ZUMA_USBDP_SRAM_INIT_DONE		BIT(2)
+
+#define ZUMA_USBDP_TCA_CONFIG			0x016c
+#define ZUMA_USBDP_TCA_CONFIG_FLIP		BIT(2)
+
+#define ZUMA_USBDP_DP_CONFIG12			0x0234
+#define ZUMA_USBDP_DP_TX_MPLL_EN		GENMASK(11, 8)
+
+#define ZUMA_USBDP_DP_CONFIG13			0x0238
+#define ZUMA_USBDP_DP_TX_DISABLE		GENMASK(3, 0)
+#define ZUMA_USBDP_DP_TX_RESET			GENMASK(7, 4)
+
+/* Synopsys USBDP TCA block (0x11140000) */
+#define ZUMA_USBDP_TCA_INTR_EN			0x0004
+#define ZUMA_USBDP_TCA_XA_ACK_EVT_EN		BIT(0)
+#define ZUMA_USBDP_TCA_XA_TIMEOUT_EVT_EN	BIT(1)
+
+#define ZUMA_USBDP_TCA_INTR_STS			0x0008
+#define ZUMA_USBDP_TCA_XA_ACK_EVT		BIT(0)
+#define ZUMA_USBDP_TCA_XA_TIMEOUT_EVT		BIT(1)
+
+#define ZUMA_USBDP_TCA_GCFG			0x0010
+#define ZUMA_USBDP_TCA_OP_MODE			GENMASK(1, 0)
+
+#define ZUMA_USBDP_TCA_TCPC			0x0014
+#define ZUMA_USBDP_TCA_TCPC_MUX			GENMASK(1, 0)
+#define ZUMA_USBDP_TCA_TCPC_ORIENTATION		BIT(2)
+#define ZUMA_USBDP_TCA_TCPC_LOW_POWER		BIT(3)
+#define ZUMA_USBDP_TCA_TCPC_VALID		BIT(4)
+
+#define ZUMA_USBDP_TCA_SYSMODE_CFG		0x0018
+#define ZUMA_USBDP_TCA_CONN_MODE		GENMASK(1, 0)
+#define ZUMA_USBDP_TCA_FLIP			BIT(2)
+#define ZUMA_USBDP_TCA_DISABLE			BIT(3)
+#define ZUMA_USBDP_TCA_PHYSAFE			BIT(4)
+#define ZUMA_USBDP_TCA_RESET			BIT(5)
+
+#define ZUMA_USBDP_TCA_CTRLSYNCMODE_CFG0	0x0020
+#define ZUMA_USBDP_TCA_AUTO_SAFE_STATE		BIT(16)
+
+#define ZUMA_USBDP_TCA_GEN_STATUS		0x0034
+
+#define ZUMA_USBDP_TCA_MUX_USB31		1
+
+/* DWC3 link LCSR TX de-emphasis registers */
+#define ZUMA_USBDP_LINK_LCSR_TX_DEEMPH		0xd060
+#define ZUMA_USBDP_LINK_LCSR_TX_DEEMPH_1	0xd064
+#define ZUMA_USBDP_LINK_LCSR_TX_DEEMPH_2	0xd068
+#define ZUMA_USBDP_LINK_LCSR_TX_DEEMPH_3	0xd06c
+
+#define ZUMA_USBDP_RAM_MODE			1
 
 #define KHZ	1000
 #define MHZ	(KHZ * KHZ)
@@ -472,6 +554,7 @@ struct exynos5_usbdrd_phy_config {
 	u32 id;
 	void (*phy_isol)(struct phy_usb_instance *inst, bool isolate);
 	void (*phy_init)(struct exynos5_usbdrd_phy *phy_drd);
+	void (*phy_exit)(struct exynos5_usbdrd_phy *phy_drd);
 	unsigned int (*set_refclk)(struct phy_usb_instance *inst);
 };
 
@@ -488,6 +571,7 @@ struct exynos5_usbdrd_phy_drvdata {
 	u32 pmu_offset_usbdrd0_phy;
 	u32 pmu_offset_usbdrd0_phy_ss;
 	u32 pmu_offset_usbdrd1_phy;
+	bool has_usbdp;
 };
 
 /**
@@ -516,6 +600,14 @@ struct exynos5_usbdrd_phy {
 	void __iomem *reg_phy;
 	void __iomem *reg_pcs;
 	void __iomem *reg_pma;
+	void __iomem *reg_usbdp;
+	void __iomem *reg_tca;
+	void __iomem *reg_link;
+	void __iomem *reg_cmu_hsi0;
+	void __iomem *reg_cmu_top;
+	u32 usbdp_version;
+	u32 usbdp_mode;
+	bool usbdp_ready;
 	struct clk_bulk_data *clks;
 	struct clk_bulk_data *core_clks;
 	const struct exynos5_usbdrd_phy_drvdata *drv_data;
@@ -579,6 +671,30 @@ static void exynos850_usbdrd_set_vbus_valid(struct exynos5_usbdrd_phy *phy_drd)
 		reg &= ~HSP_VBUSVLDEXT;
 		writel(reg, regs_base + EXYNOS850_DRD_HSP);
 	}
+}
+
+/* Caller holds phy_mutex, with the PHY clocks on */
+static void exynos2200_usbdrd_set_vbus_valid(struct exynos5_usbdrd_phy *phy_drd)
+{
+	void __iomem * const regs_base = phy_drd->reg_phy;
+	u32 reg;
+
+	reg = readl(regs_base + EXYNOS2200_DRD_UTMI);
+	if (exynos5_usbdrd_vbus_forced(phy_drd))
+		reg |= EXYNOS2200_UTMI_FORCE_BVALID |
+		       EXYNOS2200_UTMI_FORCE_VBUSVALID;
+	else
+		reg &= ~(EXYNOS2200_UTMI_FORCE_BVALID |
+			 EXYNOS2200_UTMI_FORCE_VBUSVALID);
+	writel(reg, regs_base + EXYNOS2200_DRD_UTMI);
+}
+
+static void exynos5_usbdrd_set_vbus_valid(struct exynos5_usbdrd_phy *phy_drd)
+{
+	if (phy_drd->drv_data->has_usbdp)
+		exynos2200_usbdrd_set_vbus_valid(phy_drd);
+	else
+		exynos850_usbdrd_set_vbus_valid(phy_drd);
 }
 
 static inline
@@ -1409,16 +1525,23 @@ static void exynos2200_usbdrd_link_init(struct exynos5_usbdrd_phy *phy_drd)
 	u32 reg;
 
 	/*
-	 * Disable HWACG (hardware auto clock gating control). This will force
-	 * QACTIVE signal in Q-Channel interface to HIGH level, to make sure
-	 * the PHY clock is not gated by the hardware.
+	 * Match the vendor link setup: disable HWACG QACT masking, bypass the
+	 * VBUS/BVALID filters, then pulse the link reset.
 	 */
 	reg = readl(regs_base + EXYNOS850_DRD_LINKCTRL);
-	reg |= LINKCTRL_FORCE_QACT;
+	reg &= ~LINKCTRL_FORCE_QACT;
+	reg |= BIT(9) | BIT(10) | BIT(11) | BIT(12);
 	writel(reg, regs_base + EXYNOS850_DRD_LINKCTRL);
+	udelay(500);
 
-	/* De-assert link reset */
+	reg |= LINKCTRL_FORCE_QACT | LINKCTRL_BUS_FILTER_BYPASS;
+	writel(reg, regs_base + EXYNOS850_DRD_LINKCTRL);
+	udelay(500);
+
 	reg = readl(regs_base + EXYNOS2200_DRD_CLKRST);
+	reg |= CLKRST_LINK_SW_RST;
+	writel(reg, regs_base + EXYNOS2200_DRD_CLKRST);
+	udelay(10);
 	reg &= ~CLKRST_LINK_SW_RST;
 	writel(reg, regs_base + EXYNOS2200_DRD_CLKRST);
 
@@ -1441,20 +1564,23 @@ exynos2200_usbdrd_link_attach_detach_pipe3_phy(struct phy_usb_instance *inst)
 		reg &= ~LINKCTRL_FORCE_PHYSTATUS;
 		reg |= LINKCTRL_FORCE_PIPE_EN | LINKCTRL_FORCE_RXELECIDLE;
 	} else {
-		/* disable forcing pipe interface */
-		reg &= ~LINKCTRL_FORCE_PIPE_EN;
+		/* hand the pipe interface back to the real PHY signals */
+		reg &= ~(LINKCTRL_FORCE_PIPE_EN |
+			 LINKCTRL_FORCE_RXELECIDLE |
+			 LINKCTRL_FORCE_PHYSTATUS);
 	}
 	writel(reg, regs_base + EXYNOS850_DRD_LINKCTRL);
 
 	reg = readl(regs_base + EXYNOS2200_DRD_HSP_MISC);
 	if (inst->phy_cfg->id == EXYNOS5_DRDPHY_UTMI) {
 		/* calibrate only eUSB phy */
+		reg &= ~HSP_MISC_RES_TUNE;
 		reg |= FIELD_PREP(HSP_MISC_RES_TUNE, RES_TUNE_PHY1);
 		reg |= HSP_MISC_SET_REQ_IN2;
 	} else {
 		/* calibrate for dual phy */
+		reg &= ~(HSP_MISC_RES_TUNE | GENMASK(7, 4));
 		reg |= FIELD_PREP(HSP_MISC_RES_TUNE, RES_TUNE_PHY1_PHY2);
-		reg &= ~HSP_MISC_SET_REQ_IN2;
 	}
 	writel(reg, regs_base + EXYNOS2200_DRD_HSP_MISC);
 
@@ -1493,8 +1619,9 @@ static int exynos2200_usbdrd_phy_init(struct phy *phy)
 	if (ret)
 		goto isolate_phy;
 
-	/* Set up the link controller */
-	exynos2200_usbdrd_link_init(phy_drd);
+	/* Set up the link controller once, from the UTMI side. */
+	if (inst->phy_cfg->id == EXYNOS5_DRDPHY_UTMI)
+		exynos2200_usbdrd_link_init(phy_drd);
 
 	/* UTMI or PIPE3 link preparation */
 	exynos2200_usbdrd_link_attach_detach_pipe3_phy(inst);
@@ -1524,7 +1651,7 @@ static int exynos2200_usbdrd_phy_exit(struct phy *phy)
 	struct exynos5_usbdrd_phy *phy_drd = to_usbdrd_phy(inst);
 	void __iomem *regs_base = phy_drd->reg_phy;
 	u32 reg;
-	int ret;
+	int ret = 0;
 
 	ret = clk_bulk_prepare_enable(phy_drd->drv_data->n_clks, phy_drd->clks);
 	if (ret)
@@ -1548,6 +1675,8 @@ static int exynos2200_usbdrd_phy_exit(struct phy *phy)
 
 	if (inst->phy_cfg->id == EXYNOS5_DRDPHY_UTMI)
 		ret = phy_exit(phy_drd->hs_phy);
+	else if (inst->phy_cfg->phy_exit)
+		inst->phy_cfg->phy_exit(phy_drd);
 
 	clk_bulk_disable_unprepare(phy_drd->drv_data->n_clks, phy_drd->clks);
 	if (ret)
@@ -1563,6 +1692,793 @@ static const struct phy_ops exynos2200_usbdrd_phy_ops = {
 	.exit		= exynos2200_usbdrd_phy_exit,
 	.owner		= THIS_MODULE,
 };
+
+/*
+ * Synopsys USBDP combo PHY on zuma.  The SEC link controller (the
+ * google,zuma-usb32drd-phy node) only handles the link side; the SuperSpeed
+ * PHY itself is this separate Synopsys block at 0x11130000 with its TCA
+ * crossbar at 0x11140000.  The vendor driver initialises it through a small
+ * CR register port and, in RAM mode, loads a tiny firmware image into its
+ * SRAM before the link can train at SuperSpeed.
+ */
+struct zuma_usbdp_ram_code {
+	u16 addr;
+	u16 data;
+};
+
+static struct exynos5_usbdrd_phy *zuma_usbdp_phy;
+static int zuma_usbdp_stage;
+
+static const struct zuma_usbdp_ram_code zuma_usbdp_phy_fw_code[] = {
+	{ 0xc005, 0x6044 }, { 0xc007, 0x04b3 }, { 0xc01b, 0x7000 },
+	{ 0xc01c, 0x131a }, { 0xc023, 0x7000 }, { 0xc024, 0x1324 },
+	{ 0xd31a, 0x034b }, { 0xd31b, 0x0001 }, { 0xd31c, 0x080f },
+	{ 0xd31d, 0x0020 }, { 0xd31e, 0x034d }, { 0xd31f, 0xffff },
+	{ 0xd320, 0x080f }, { 0xd321, 0xffff }, { 0xd322, 0x7000 },
+	{ 0xd323, 0x001d }, { 0xd324, 0x080f }, { 0xd325, 0x0020 },
+	{ 0xd326, 0x034d }, { 0xd327, 0xffff }, { 0xd328, 0x080f },
+	{ 0xd329, 0xffff }, { 0xd32a, 0x1b42 }, { 0xd32b, 0xa003 },
+	{ 0xd32c, 0x7000 }, { 0xd32d, 0x002e }, { 0xd32e, 0x7000 },
+	{ 0xd32f, 0x0025 }, { 0xd330, 0x7fff }, { 0xd331, 0x7fff },
+};
+
+static const struct zuma_usbdp_ram_code zuma_usbdp_cp_int_ref_x2_code[] = {
+	{ 0x005c, 0xc0c4 },
+};
+
+static void zuma_usbdp_gate_on(void __iomem *base, u32 off)
+{
+	u32 reg;
+
+	reg = readl(base + off);
+	reg |= BIT(20) | BIT(21);
+	writel(reg, base + off);
+}
+
+static void zuma_usbdp_qch_on(void __iomem *base, u32 off)
+{
+	u32 reg;
+
+	/*
+	 * Force the Q-channel clock request on like ABL leaves these blocks:
+	 * QCH_ENABLE=0, QCH_CLOCK_REQ=1, QCH_IGNORE_FORCE_PM_EN=0.
+	 */
+	reg = readl(base + off);
+	reg &= ~(BIT(0) | BIT(2));
+	reg |= BIT(1);
+	writel(reg, base + off);
+}
+
+static void zuma_usbdp_enable_clocks(struct exynos5_usbdrd_phy *phy_drd)
+{
+	static const u32 hsi0_gates[] = {
+		0x20a0, /* USBSUBCTL_APB_PCLK */
+		0x20a4, /* USBLINK_ACLK */
+		0x20ac, /* USB32DRD_REF_CLK_40 */
+		0x20b4, /* USBDPPHY_CTRL_PCLK */
+		0x20b8, /* EUSB_CTRL_PCLK */
+		0x20c0, /* USBDPPHY_TCA_APB_CLK */
+		0x20d8, /* EUSB_APB_CLK */
+		0x20dc, /* EUSB_PHY_REFCLK_26 */
+		0x20e0, /* RTC_CLK_HSI0_ALV */
+		0x20e4, /* USB32DRD_SUSPEND_CLK_26 */
+		0x20e8, /* USB32DRD_U3REWA_ALV_CLK */
+		0x2004, /* AD_APB_EUSBPHY_PCLKM */
+		0x2090, /* RSTNSYNC_CLK_HSI0_EUSB */
+	};
+	static const u32 hsi0_qch[] = {
+		0x30a8, /* QCH_EUSBPHY */
+		0x30b0, /* QCH_USBDPPHY_CTRL */
+		0x30b4, /* QCH_USBDPPHY_TCA */
+		0x30b8, /* QCH_EUSBCTL */
+		0x30bc, /* QCH_SUBCTL */
+		0x30c0, /* QCH_LINK */
+	};
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(hsi0_gates); i++)
+		zuma_usbdp_gate_on(phy_drd->reg_cmu_hsi0, hsi0_gates[i]);
+	for (i = 0; i < ARRAY_SIZE(hsi0_qch); i++)
+		zuma_usbdp_qch_on(phy_drd->reg_cmu_hsi0, hsi0_qch[i]);
+
+	/* CMU_TOP: GATE_CLKCMU_HSI0_USB32DRD and USBDPDBG */
+	zuma_usbdp_gate_on(phy_drd->reg_cmu_top, 0x20c4);
+	zuma_usbdp_gate_on(phy_drd->reg_cmu_top, 0x20c8);
+
+	dev_info(phy_drd->dev,
+		 "USBDP clocks: qch eusb=%#x usbdp=%#x tca=%#x eusbctl=%#x subctl=%#x link=%#x\n",
+		 readl(phy_drd->reg_cmu_hsi0 + 0x30a8),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x30b0),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x30b4),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x30b8),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x30bc),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x30c0));
+}
+
+static void zuma_usbdp_dump_clocks(struct exynos5_usbdrd_phy *phy_drd,
+				   const char *tag)
+{
+	dev_info(phy_drd->dev,
+		 "CMU %s: hsi0 20b4=%#x 30b0=%#x 1004=%#x 1008=%#x 1804=%#x 1808=%#x 10c=%#x 120=%#x top20c4=%#x\n",
+		 tag,
+		 readl(phy_drd->reg_cmu_hsi0 + 0x20b4),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x30b0),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x1004),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x1008),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x1804),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x1808),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x10c),
+		 readl(phy_drd->reg_cmu_hsi0 + 0x120),
+		 readl(phy_drd->reg_cmu_top + 0x20c4));
+}
+
+static void zuma_usbdp_cr_clk_high(struct exynos5_usbdrd_phy *phy_drd)
+{
+	u32 reg;
+
+	reg = readl(phy_drd->reg_usbdp + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	reg |= ZUMA_USBDP_CR_PARA_CLK;
+	writel(reg, phy_drd->reg_usbdp + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	udelay(1);
+}
+
+static void zuma_usbdp_cr_clk_low(struct exynos5_usbdrd_phy *phy_drd)
+{
+	u32 reg;
+
+	reg = readl(phy_drd->reg_usbdp + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	reg &= ~ZUMA_USBDP_CR_PARA_CLK;
+	writel(reg, phy_drd->reg_usbdp + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	udelay(1);
+}
+
+static bool zuma_usbdp_cr_clk_toggle(struct exynos5_usbdrd_phy *phy_drd,
+				     int cycles, bool check_ack)
+{
+	u32 reg;
+	int i;
+
+	for (i = 0; i < cycles; i++) {
+		zuma_usbdp_cr_clk_high(phy_drd);
+		zuma_usbdp_cr_clk_low(phy_drd);
+		if (check_ack) {
+			reg = readl(phy_drd->reg_usbdp +
+				    ZUMA_USBDP_PHY_CR_PARA_CON0);
+			if (reg & ZUMA_USBDP_CR_PARA_ACK)
+				return true;
+		}
+	}
+
+	return !check_ack;
+}
+
+static void zuma_usbdp_cr_port_clear(struct exynos5_usbdrd_phy *phy_drd)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+	int i;
+
+	writel(0, base + ZUMA_USBDP_PHY_CR_PARA_CON1);
+	writel(0, base + ZUMA_USBDP_PHY_CR_PARA_CON2);
+
+	reg = ZUMA_USBDP_CR_PARA_SEL;
+	writel(reg, base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+
+	for (i = 0; i < 100; i++) {
+		zuma_usbdp_cr_clk_toggle(phy_drd, 1, false);
+		reg = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+		if (!(reg & ZUMA_USBDP_CR_PARA_ACK))
+			break;
+	}
+
+	reg &= ~ZUMA_USBDP_CR_PARA_CLK;
+	writel(reg, base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+}
+
+static void zuma_usbdp_cr_write(struct exynos5_usbdrd_phy *phy_drd,
+				u16 addr, u16 data, bool skip_ack)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 con0, con2;
+	int clk_cycle = 0;
+
+	zuma_usbdp_cr_port_clear(phy_drd);
+
+	con0 = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	con0 &= ~ZUMA_USBDP_CR_PARA_ADDR;
+	con0 |= FIELD_PREP(ZUMA_USBDP_CR_PARA_ADDR, addr);
+	con0 |= ZUMA_USBDP_CR_PARA_CLK;
+	writel(con0, base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	zuma_usbdp_cr_clk_low(phy_drd);
+
+	con2 = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON2);
+	con2 &= ~ZUMA_USBDP_CR_PARA_WR_DATA;
+	con2 |= FIELD_PREP(ZUMA_USBDP_CR_PARA_WR_DATA, data);
+	con2 |= ZUMA_USBDP_CR_PARA_WR_EN;
+	writel(con2, base + ZUMA_USBDP_PHY_CR_PARA_CON2);
+	zuma_usbdp_cr_clk_high(phy_drd);
+	zuma_usbdp_cr_clk_low(phy_drd);
+	con2 &= ~ZUMA_USBDP_CR_PARA_WR_EN;
+	writel(con2, base + ZUMA_USBDP_PHY_CR_PARA_CON2);
+
+	do {
+		zuma_usbdp_cr_clk_high(phy_drd);
+		con0 = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+		if (con0 & ZUMA_USBDP_CR_PARA_ACK)
+			break;
+		zuma_usbdp_cr_clk_low(phy_drd);
+		clk_cycle++;
+		if (skip_ack)
+			break;
+	} while (clk_cycle < 10);
+
+	if (clk_cycle == 10)
+		dev_warn(phy_drd->dev, "USBDP CR write failed at 0x%04x\n",
+			 addr);
+	else
+		zuma_usbdp_cr_clk_low(phy_drd);
+}
+
+static u16 zuma_usbdp_cr_read(struct exynos5_usbdrd_phy *phy_drd, u16 addr)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 con0, con1;
+	int clk_cycle = 0;
+
+	zuma_usbdp_cr_port_clear(phy_drd);
+
+	con0 = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	con0 &= ~ZUMA_USBDP_CR_PARA_ADDR;
+	con0 |= FIELD_PREP(ZUMA_USBDP_CR_PARA_ADDR, addr);
+	con0 |= ZUMA_USBDP_CR_PARA_CLK;
+	con1 = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON1);
+	con1 |= ZUMA_USBDP_CR_PARA_RD_EN;
+	writel(con0, base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	writel(con1, base + ZUMA_USBDP_PHY_CR_PARA_CON1);
+
+	zuma_usbdp_cr_clk_low(phy_drd);
+	zuma_usbdp_cr_clk_high(phy_drd);
+	con1 &= ~ZUMA_USBDP_CR_PARA_RD_EN;
+	writel(con1, base + ZUMA_USBDP_PHY_CR_PARA_CON1);
+	zuma_usbdp_cr_clk_low(phy_drd);
+
+	do {
+		zuma_usbdp_cr_clk_high(phy_drd);
+		con0 = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+		if (con0 & ZUMA_USBDP_CR_PARA_ACK)
+			break;
+		zuma_usbdp_cr_clk_low(phy_drd);
+		clk_cycle++;
+	} while (clk_cycle < 10);
+
+	if (clk_cycle == 10) {
+		dev_warn(phy_drd->dev, "USBDP CR read failed at 0x%04x\n",
+			 addr);
+		return 0xffff;
+	}
+
+	zuma_usbdp_cr_clk_low(phy_drd);
+	con1 = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON1);
+	return FIELD_GET(ZUMA_USBDP_CR_PARA_RD_DATA, con1);
+}
+
+static void zuma_usbdp_phy_reset(struct exynos5_usbdrd_phy *phy_drd, bool val)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+
+	reg = readl(base + ZUMA_USBDP_PHY_RST_CTRL);
+	if (val)
+		reg |= ZUMA_USBDP_PHY_RESET;
+	else
+		reg &= ~ZUMA_USBDP_PHY_RESET;
+	reg |= ZUMA_USBDP_PHY_RESET_OVRD_EN;
+	writel(reg, base + ZUMA_USBDP_PHY_RST_CTRL);
+}
+
+static void zuma_usbdp_lane0_reset(struct exynos5_usbdrd_phy *phy_drd,
+				   bool val)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+
+	reg = readl(base + ZUMA_USBDP_PHY_RST_CTRL);
+	if (val) {
+		reg &= ~ZUMA_USBDP_PIPE_LANE0_RESET_N;
+		reg |= ZUMA_USBDP_PIPE_LANE0_RESET_N_OVRD_EN;
+	} else {
+		reg |= ZUMA_USBDP_PIPE_LANE0_RESET_N;
+		reg &= ~ZUMA_USBDP_PIPE_LANE0_RESET_N_OVRD_EN;
+	}
+	writel(reg, base + ZUMA_USBDP_PHY_RST_CTRL);
+}
+
+static void zuma_usbdp_config_mplla(struct exynos5_usbdrd_phy *phy_drd)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+
+	reg = readl(base + ZUMA_USBDP_PHY_CONFIG0);
+	reg |= ZUMA_USBDP_SS_MPLLA_SSC_EN;
+	writel(reg, base + ZUMA_USBDP_PHY_CONFIG0);
+
+	reg = readl(base + ZUMA_USBDP_DP_CONFIG12);
+	reg &= ~ZUMA_USBDP_DP_TX_MPLL_EN;
+	writel(reg, base + ZUMA_USBDP_DP_CONFIG12);
+}
+
+static void zuma_usbdp_dptx_reset(struct exynos5_usbdrd_phy *phy_drd,
+				  bool val)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+
+	reg = readl(base + ZUMA_USBDP_DP_CONFIG13);
+	reg |= ZUMA_USBDP_DP_TX_DISABLE;
+	if (val)
+		reg |= ZUMA_USBDP_DP_TX_RESET;
+	else
+		reg &= ~ZUMA_USBDP_DP_TX_RESET;
+	writel(reg, base + ZUMA_USBDP_DP_CONFIG13);
+}
+
+static void zuma_usbdp_phy_initiate(struct exynos5_usbdrd_phy *phy_drd)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+
+	reg = readl(base + ZUMA_USBDP_PHY_CONFIG0);
+	reg |= ZUMA_USBDP_ANA_PWR_EN;
+	writel(reg, base + ZUMA_USBDP_PHY_CONFIG0);
+
+	reg = readl(base + ZUMA_USBDP_PHY_CONFIG2);
+	reg &= ~ZUMA_USBDP_TEST_POWERDOWN;
+	writel(reg, base + ZUMA_USBDP_PHY_CONFIG2);
+
+	reg = readl(base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+	reg |= ZUMA_USBDP_CR_PARA_SEL;
+	writel(reg, base + ZUMA_USBDP_PHY_CR_PARA_CON0);
+
+	reg = readl(base + ZUMA_USBDP_PHY_SRAM_CON);
+	reg &= ~ZUMA_USBDP_SRAM_EXT_LD_DONE;
+	if (phy_drd->usbdp_mode == ZUMA_USBDP_RAM_MODE)
+		reg &= ~ZUMA_USBDP_SRAM_BYPASS;
+	else
+		reg |= ZUMA_USBDP_SRAM_BYPASS;
+	writel(reg, base + ZUMA_USBDP_PHY_SRAM_CON);
+	udelay(10);
+
+	if (phy_drd->orientation == TYPEC_ORIENTATION_REVERSE)
+		writel(ZUMA_USBDP_TCA_CONFIG_FLIP,
+		       base + ZUMA_USBDP_TCA_CONFIG);
+	else
+		writel(0, base + ZUMA_USBDP_TCA_CONFIG);
+}
+
+static int zuma_usbdp_check_fw_update_done(struct exynos5_usbdrd_phy *phy_drd)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+	int retries = 10000;
+
+	do {
+		zuma_usbdp_cr_clk_toggle(phy_drd, 10, false);
+		reg = readl(base + ZUMA_USBDP_PHY_SRAM_CON);
+		if (reg & ZUMA_USBDP_SRAM_INIT_DONE)
+			return 0;
+		udelay(1);
+	} while (--retries);
+
+	return -ETIMEDOUT;
+}
+
+static void zuma_usbdp_update_fw_to_sram(struct exynos5_usbdrd_phy *phy_drd)
+{
+	const struct zuma_usbdp_ram_code *code;
+	size_t count, i;
+	bool skip_ack = false;
+
+	if ((phy_drd->usbdp_version & 0xf) == 0) {
+		code = zuma_usbdp_phy_fw_code;
+		count = ARRAY_SIZE(zuma_usbdp_phy_fw_code);
+	} else {
+		code = zuma_usbdp_cp_int_ref_x2_code;
+		count = ARRAY_SIZE(zuma_usbdp_cp_int_ref_x2_code);
+		skip_ack = true;
+	}
+
+	for (i = 0; i < count; i++)
+		zuma_usbdp_cr_write(phy_drd, code[i].addr, code[i].data,
+				    skip_ack);
+}
+
+static int zuma_usbdp_phy_sram_ext_ld_done(struct exynos5_usbdrd_phy *phy_drd,
+					   bool val)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+	int retries = 10000;
+
+	zuma_usbdp_cr_clk_high(phy_drd);
+	reg = readl(base + ZUMA_USBDP_PHY_SRAM_CON);
+	if (val)
+		reg |= ZUMA_USBDP_SRAM_EXT_LD_DONE;
+	else
+		reg &= ~ZUMA_USBDP_SRAM_EXT_LD_DONE;
+	writel(reg, base + ZUMA_USBDP_PHY_SRAM_CON);
+	zuma_usbdp_cr_clk_low(phy_drd);
+
+	do {
+		zuma_usbdp_cr_clk_toggle(phy_drd, 8, false);
+		reg = readl(base + ZUMA_USBDP_PHY_SRAM_CON);
+		if (reg & ZUMA_USBDP_SRAM_INIT_DONE)
+			return 0;
+	} while (--retries);
+
+	return -ETIMEDOUT;
+}
+
+static u16 zuma_usbdp_lane_tx(u16 reg, int port)
+{
+	return reg + (port == 0 ? 0 : 0x0300);
+}
+
+static u16 zuma_usbdp_lane_rx(u16 reg, int port)
+{
+	return reg + (port == 0 ? 0x0100 : 0x0200);
+}
+
+static int zuma_usbdp_additional_cr_reg_update(struct exynos5_usbdrd_phy *phy_drd)
+{
+	int port = phy_drd->orientation == TYPEC_ORIENTATION_REVERSE ? 1 : 0;
+	u16 cr;
+	int timeout;
+
+	/* Wait for RX calibration done */
+	for (timeout = 100; timeout > 0; timeout--) {
+		cr = zuma_usbdp_cr_read(phy_drd,
+					zuma_usbdp_lane_rx(0x303e, port));
+		if (cr & BIT(1))
+			break;
+		mdelay(1);
+	}
+	if (timeout <= 0) {
+		dev_warn(phy_drd->dev, "USBDP RX calibration timed out\n");
+		return -ETIMEDOUT;
+	}
+
+	/* LFPS threshold control */
+	cr = zuma_usbdp_cr_read(phy_drd, zuma_usbdp_lane_rx(0x10f0, port));
+	cr &= ~BIT(3);
+	zuma_usbdp_cr_write(phy_drd, zuma_usbdp_lane_rx(0x10f0, port), cr,
+			    false);
+
+	/* TX VSWING_LVL (max 7) */
+	cr = zuma_usbdp_cr_read(phy_drd, 0x22);
+	cr &= ~(0x7 << 4);
+	cr |= BIT(7) | (0x7 << 4);
+	zuma_usbdp_cr_write(phy_drd, 0x22, cr, false);
+
+	/* TX tune: enable iBoost / rBoost */
+	cr = zuma_usbdp_cr_read(phy_drd, zuma_usbdp_lane_tx(0x10eb, port));
+	cr |= BIT(3) | (0x3 << 1);
+	zuma_usbdp_cr_write(phy_drd, zuma_usbdp_lane_tx(0x10eb, port), cr,
+			    false);
+
+	/* Lane termination controls: 50 ohms -> 44 ohms */
+	cr = zuma_usbdp_cr_read(phy_drd, 0x301a);
+	cr &= ~(0x7 << 4);
+	cr |= BIT(7) | (5 << 4);
+	zuma_usbdp_cr_write(phy_drd, 0x301a, cr, false);
+
+	cr = zuma_usbdp_cr_read(phy_drd, 0x311a);
+	cr &= ~(0x7 << 4);
+	cr |= BIT(7) | (5 << 4);
+	zuma_usbdp_cr_write(phy_drd, 0x311a, cr, false);
+
+	cr = zuma_usbdp_cr_read(phy_drd, 0x321a);
+	cr &= ~(0x7 << 4);
+	cr |= BIT(7) | (5 << 4);
+	zuma_usbdp_cr_write(phy_drd, 0x321a, cr, false);
+
+	cr = zuma_usbdp_cr_read(phy_drd, 0x331a);
+	cr &= ~(0x7 << 4);
+	cr |= BIT(7) | (5 << 4);
+	zuma_usbdp_cr_write(phy_drd, 0x331a, cr, false);
+
+	return 0;
+}
+
+static void zuma_usbdp_tx_gen2_deemp_set(struct exynos5_usbdrd_phy *phy_drd)
+{
+	static const u32 regs[] = {
+		ZUMA_USBDP_LINK_LCSR_TX_DEEMPH,
+		ZUMA_USBDP_LINK_LCSR_TX_DEEMPH_1,
+		ZUMA_USBDP_LINK_LCSR_TX_DEEMPH_2,
+		ZUMA_USBDP_LINK_LCSR_TX_DEEMPH_3,
+	};
+	static const u32 vals[] = { 0x8c45, 0x0e45, 0x8d80, 0x0f80 };
+	u32 reg;
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(regs); i++) {
+		reg = readl(phy_drd->reg_link + regs[i]);
+		reg &= ~0x3ffff;
+		reg |= vals[i];
+		writel(reg, phy_drd->reg_link + regs[i]);
+	}
+}
+
+static int zuma_usbdp_tca_ctrl_sync(struct exynos5_usbdrd_phy *phy_drd,
+				    int mux, bool low_power_en)
+{
+	void __iomem *tca = phy_drd->reg_tca;
+	u32 reg;
+	int timeout;
+
+	reg = readl(tca + ZUMA_USBDP_TCA_CTRLSYNCMODE_CFG0);
+	reg &= ~ZUMA_USBDP_TCA_AUTO_SAFE_STATE;
+	writel(reg, tca + ZUMA_USBDP_TCA_CTRLSYNCMODE_CFG0);
+
+	reg = readl(tca + ZUMA_USBDP_TCA_INTR_STS);
+	writel(reg, tca + ZUMA_USBDP_TCA_INTR_STS);
+
+	reg = readl(tca + ZUMA_USBDP_TCA_INTR_EN);
+	reg |= ZUMA_USBDP_TCA_XA_ACK_EVT_EN |
+	       ZUMA_USBDP_TCA_XA_TIMEOUT_EVT_EN;
+	writel(reg, tca + ZUMA_USBDP_TCA_INTR_EN);
+
+	reg = readl(tca + ZUMA_USBDP_TCA_TCPC);
+	reg &= ~(ZUMA_USBDP_TCA_TCPC_MUX |
+		 ZUMA_USBDP_TCA_TCPC_ORIENTATION |
+		 ZUMA_USBDP_TCA_TCPC_LOW_POWER |
+		 ZUMA_USBDP_TCA_TCPC_VALID);
+	reg |= FIELD_PREP(ZUMA_USBDP_TCA_TCPC_MUX, mux);
+	if (low_power_en)
+		reg |= ZUMA_USBDP_TCA_TCPC_LOW_POWER;
+	reg |= ZUMA_USBDP_TCA_TCPC_VALID;
+	writel(reg, tca + ZUMA_USBDP_TCA_TCPC);
+
+	for (timeout = 1000; timeout > 0; timeout--) {
+		reg = readl(tca + ZUMA_USBDP_TCA_INTR_STS);
+		if (reg & ZUMA_USBDP_TCA_XA_ACK_EVT)
+			break;
+		udelay(1);
+	}
+
+	reg = readl(tca + ZUMA_USBDP_TCA_INTR_STS);
+	writel(reg, tca + ZUMA_USBDP_TCA_INTR_STS);
+
+	reg = readl(tca + ZUMA_USBDP_TCA_INTR_EN);
+	reg &= ~(ZUMA_USBDP_TCA_XA_ACK_EVT_EN |
+		 ZUMA_USBDP_TCA_XA_TIMEOUT_EVT_EN);
+	writel(reg, tca + ZUMA_USBDP_TCA_INTR_EN);
+
+	if (timeout <= 0) {
+		dev_warn(phy_drd->dev, "USBDP TCA switch timed out\n");
+		return -ETIMEDOUT;
+	}
+
+	return 0;
+}
+
+static void zuma_usbdp_set_orientation(struct exynos5_usbdrd_phy *phy_drd)
+{
+	u32 reg;
+
+	if (!phy_drd->usbdp_ready)
+		return;
+
+	reg = readl(phy_drd->reg_usbdp + ZUMA_USBDP_TCA_CONFIG);
+	if (phy_drd->orientation == TYPEC_ORIENTATION_REVERSE)
+		reg |= ZUMA_USBDP_TCA_CONFIG_FLIP;
+	else
+		reg &= ~ZUMA_USBDP_TCA_CONFIG_FLIP;
+	writel(reg, phy_drd->reg_usbdp + ZUMA_USBDP_TCA_CONFIG);
+
+	zuma_usbdp_tca_ctrl_sync(phy_drd, ZUMA_USBDP_TCA_MUX_USB31, false);
+}
+
+static int zuma_usbdp_enable(struct exynos5_usbdrd_phy *phy_drd)
+{
+	static const u16 rtune_regs[] = {
+		0x2021, 0x2024, 0x2027, 0x202a,
+		0x202d, 0x2030, 0x2033, 0x2036,
+		0x2022, 0x2025, 0x2028, 0x202b,
+		0x202e, 0x2031, 0x2034, 0x2037,
+	};
+	int ret;
+	int i;
+
+	if (zuma_usbdp_stage == 0) {
+		dev_info(phy_drd->dev, "zuma USBDP init skipped (stage 0)\n");
+		return 0;
+	}
+
+	dev_info(phy_drd->dev, "enabling zuma USBDP PHY (stage %d)\n",
+		 zuma_usbdp_stage);
+	exynos5_usbdrd_phy_isol(&phy_drd->phys[EXYNOS5_DRDPHY_PIPE3], false);
+	if (zuma_usbdp_stage == 1)
+		zuma_usbdp_dump_clocks(phy_drd, "before");
+	zuma_usbdp_enable_clocks(phy_drd);
+	if (zuma_usbdp_stage == 1)
+		zuma_usbdp_dump_clocks(phy_drd, "after");
+
+	if (zuma_usbdp_stage == 1) {
+		dev_info(phy_drd->dev, "USBDP stage 1 clocks done\n");
+		return 0;
+	}
+	if (zuma_usbdp_stage == 2) {
+		u32 reg = readl(phy_drd->reg_usbdp + ZUMA_USBDP_PHY_RST_CTRL);
+
+		dev_info(phy_drd->dev, "USBDP stage 2 read RST_CTRL=%#x\n", reg);
+		return 0;
+	}
+
+	zuma_usbdp_lane0_reset(phy_drd, true);
+	zuma_usbdp_phy_reset(phy_drd, true);
+	if (zuma_usbdp_stage == 3) {
+		dev_info(phy_drd->dev, "USBDP stage 3 reset done\n");
+		return 0;
+	}
+
+	zuma_usbdp_config_mplla(phy_drd);
+	zuma_usbdp_dptx_reset(phy_drd, true);
+	zuma_usbdp_phy_initiate(phy_drd);
+	if (zuma_usbdp_stage == 4) {
+		dev_info(phy_drd->dev, "USBDP stage 4 initiate done\n");
+		return 0;
+	}
+
+	udelay(20);
+	zuma_usbdp_phy_reset(phy_drd, false);
+	zuma_usbdp_lane0_reset(phy_drd, false);
+	if (zuma_usbdp_stage == 5) {
+		dev_info(phy_drd->dev, "USBDP stage 5 reset release done\n");
+		return 0;
+	}
+
+	ret = zuma_usbdp_check_fw_update_done(phy_drd);
+	if (ret)
+		dev_warn(phy_drd->dev, "USBDP firmware start timed out\n");
+	if (zuma_usbdp_stage == 6) {
+		dev_info(phy_drd->dev, "USBDP stage 6 fw check done\n");
+		return 0;
+	}
+
+	/* Override vco_lowfreq_val to 0 on all RX lanes */
+	zuma_usbdp_cr_write(phy_drd, 0x31c5, 0x8000, true);
+	zuma_usbdp_cr_write(phy_drd, 0x32c5, 0x8000, true);
+
+	/* Skip TX RTUNE calibration on all lanes */
+	zuma_usbdp_cr_write(phy_drd, 0x402d, BIT(13), true);
+	zuma_usbdp_cr_write(phy_drd, 0x412d, BIT(13), true);
+	zuma_usbdp_cr_write(phy_drd, 0x422d, BIT(13), true);
+	zuma_usbdp_cr_write(phy_drd, 0x432d, BIT(13), true);
+
+	for (i = 0; i < ARRAY_SIZE(rtune_regs); i++)
+		zuma_usbdp_cr_write(phy_drd, rtune_regs[i], 0x0200, true);
+	if (zuma_usbdp_stage == 7) {
+		dev_info(phy_drd->dev, "USBDP stage 7 CR writes done\n");
+		return 0;
+	}
+
+	if (phy_drd->usbdp_mode == ZUMA_USBDP_RAM_MODE) {
+		zuma_usbdp_update_fw_to_sram(phy_drd);
+		ret = zuma_usbdp_phy_sram_ext_ld_done(phy_drd, true);
+		if (ret) {
+			dev_warn(phy_drd->dev, "USBDP SRAM load timed out\n");
+			return ret;
+		}
+	}
+	if (zuma_usbdp_stage == 8) {
+		dev_info(phy_drd->dev, "USBDP stage 8 SRAM load done\n");
+		return 0;
+	}
+
+	ret = zuma_usbdp_additional_cr_reg_update(phy_drd);
+	if (ret)
+		return ret;
+	if (zuma_usbdp_stage == 9) {
+		dev_info(phy_drd->dev, "USBDP stage 9 CR update done\n");
+		return 0;
+	}
+
+	zuma_usbdp_tx_gen2_deemp_set(phy_drd);
+	if (zuma_usbdp_stage == 10) {
+		dev_info(phy_drd->dev, "USBDP stage 10 deemp done\n");
+		return 0;
+	}
+
+	ret = zuma_usbdp_tca_ctrl_sync(phy_drd, ZUMA_USBDP_TCA_MUX_USB31,
+				       false);
+	if (ret)
+		return ret;
+
+	phy_drd->usbdp_ready = true;
+	dev_info(phy_drd->dev, "zuma USBDP PHY enabled\n");
+	return 0;
+}
+
+static int zuma_usbdp_run_set(const char *val, const struct kernel_param *kp)
+{
+	int stage, ret;
+
+	ret = kstrtoint(val, 0, &stage);
+	if (ret)
+		return ret;
+	if (!zuma_usbdp_phy)
+		return -ENODEV;
+
+	zuma_usbdp_stage = stage;
+	dev_info(zuma_usbdp_phy->dev, "running USBDP stage %d\n", stage);
+	return zuma_usbdp_enable(zuma_usbdp_phy);
+}
+
+static const struct kernel_param_ops zuma_usbdp_run_ops = {
+	.set = zuma_usbdp_run_set,
+};
+
+module_param_cb(zuma_usbdp_run, &zuma_usbdp_run_ops, &zuma_usbdp_stage, 0644);
+
+static int zuma_usbdp_flip_set(const char *val, const struct kernel_param *kp)
+{
+	int flip, ret;
+
+	ret = kstrtoint(val, 0, &flip);
+	if (ret)
+		return ret;
+	if (!zuma_usbdp_phy)
+		return -ENODEV;
+	if (!zuma_usbdp_phy->usbdp_ready)
+		return -EAGAIN;
+
+	zuma_usbdp_phy->orientation = flip ? TYPEC_ORIENTATION_REVERSE :
+					     TYPEC_ORIENTATION_NORMAL;
+	zuma_usbdp_set_orientation(zuma_usbdp_phy);
+	dev_info(zuma_usbdp_phy->dev, "USBDP orientation flip %d\n", flip);
+	return 0;
+}
+
+static const struct kernel_param_ops zuma_usbdp_flip_ops = {
+	.set = zuma_usbdp_flip_set,
+};
+
+module_param_cb(zuma_usbdp_flip, &zuma_usbdp_flip_ops, NULL, 0644);
+
+static void zuma_usbdp_disable(struct exynos5_usbdrd_phy *phy_drd)
+{
+	void __iomem *base = phy_drd->reg_usbdp;
+	u32 reg;
+
+	zuma_usbdp_lane0_reset(phy_drd, true);
+	zuma_usbdp_phy_reset(phy_drd, true);
+
+	reg = readl(base + ZUMA_USBDP_PHY_CONFIG2);
+	reg |= ZUMA_USBDP_TEST_POWERDOWN;
+	writel(reg, base + ZUMA_USBDP_PHY_CONFIG2);
+
+	reg = readl(base + ZUMA_USBDP_PHY_CONFIG0);
+	reg &= ~ZUMA_USBDP_ANA_PWR_EN;
+	writel(reg, base + ZUMA_USBDP_PHY_CONFIG0);
+
+	phy_drd->usbdp_ready = false;
+}
+
+static void exynos5_usbdrd_zuma_pipe3_init(struct exynos5_usbdrd_phy *phy_drd)
+{
+	int ret;
+
+	zuma_usbdp_phy = phy_drd;
+	ret = zuma_usbdp_enable(phy_drd);
+	if (ret)
+		dev_err(phy_drd->dev, "failed to enable USBDP PHY: %d\n", ret);
+}
+
+static void exynos5_usbdrd_zuma_pipe3_exit(struct exynos5_usbdrd_phy *phy_drd)
+{
+	zuma_usbdp_disable(phy_drd);
+}
 
 static void
 exynos5_usbdrd_usb_v3p1_pipe_override(struct exynos5_usbdrd_phy *phy_drd)
@@ -1895,6 +2811,19 @@ static const struct exynos5_usbdrd_phy_config phy_cfg_exynos2200[] = {
 	},
 };
 
+static const struct exynos5_usbdrd_phy_config phy_cfg_zuma[] = {
+	{
+		.id		= EXYNOS5_DRDPHY_UTMI,
+		.phy_isol	= exynos5_usbdrd_phy_isol,
+	},
+	{
+		.id		= EXYNOS5_DRDPHY_PIPE3,
+		.phy_isol	= exynos5_usbdrd_phy_isol,
+		.phy_init	= exynos5_usbdrd_zuma_pipe3_init,
+		.phy_exit	= exynos5_usbdrd_zuma_pipe3_exit,
+	},
+};
+
 static int exynos5_usbdrd_orien_sw_set(struct typec_switch_dev *sw,
 				       enum typec_orientation orientation)
 {
@@ -1915,7 +2844,9 @@ static int exynos5_usbdrd_orien_sw_set(struct typec_switch_dev *sw,
 
 		phy_drd->orientation = orientation;
 		phy_drd->orientation_known = true;
-		exynos850_usbdrd_set_vbus_valid(phy_drd);
+		exynos5_usbdrd_set_vbus_valid(phy_drd);
+		if (phy_drd->drv_data->has_usbdp)
+			zuma_usbdp_set_orientation(phy_drd);
 	}
 
 	clk_bulk_disable_unprepare(phy_drd->drv_data->n_clks, phy_drd->clks);
@@ -1931,7 +2862,7 @@ static void exynos5_usbdrd_vbus_apply(struct exynos5_usbdrd_phy *phy_drd)
 	}
 
 	scoped_guard(mutex, &phy_drd->phy_mutex)
-		exynos850_usbdrd_set_vbus_valid(phy_drd);
+		exynos5_usbdrd_set_vbus_valid(phy_drd);
 
 	clk_bulk_disable_unprepare(phy_drd->drv_data->n_clks, phy_drd->clks);
 }
@@ -2110,17 +3041,20 @@ static const struct exynos5_usbdrd_phy_drvdata exynos2200_usb32drd_phy = {
 /*
  * zuma's USB control block has Exynos 2200's link registers and the same
  * Synopsys eUSB2 PHY behind it; only its PMU isolation register differs.
+ * Its SuperSpeed PHY is the separate Synopsys USBDP combo PHY.
  */
 static const struct exynos5_usbdrd_phy_drvdata zuma_usb32drd_phy = {
-	.phy_cfg		= phy_cfg_exynos2200,
+	.phy_cfg		= phy_cfg_zuma,
 	.phy_ops		= &exynos2200_usbdrd_phy_ops,
 	.pmu_offset_usbdrd0_phy	= GS101_PHY_CTRL_USB20,
+	.pmu_offset_usbdrd0_phy_ss = GS101_PHY_CTRL_USBDP,
 	.clk_names		= exynos5_clk_names,
 	.n_clks			= ARRAY_SIZE(exynos5_clk_names),
 	.core_clk_names		= NULL,
 	.n_core_clks		= 0,
 	.regulator_names	= NULL,
 	.n_regulators		= 0,
+	.has_usbdp		= true,
 };
 
 static const struct exynos5_usbdrd_phy_drvdata exynos5420_usbdrd_phy = {
@@ -3078,20 +4012,94 @@ static int exynos5_usbdrd_phy_probe(struct platform_device *pdev)
 			return PTR_ERR(reg);
 		phy_drd->reg_phy = reg;
 
-		reg = devm_platform_ioremap_resource_byname(pdev, "pcs");
-		if (IS_ERR(reg))
-			return PTR_ERR(reg);
-		phy_drd->reg_pcs = reg;
+		if (of_property_match_string(dev->of_node, "reg-names",
+					     "pcs") >= 0) {
+			reg = devm_platform_ioremap_resource_byname(pdev, "pcs");
+			if (IS_ERR(reg))
+				return PTR_ERR(reg);
+			phy_drd->reg_pcs = reg;
 
-		reg = devm_platform_ioremap_resource_byname(pdev, "pma");
-		if (IS_ERR(reg))
-			return PTR_ERR(reg);
-		phy_drd->reg_pma = reg;
+			reg = devm_platform_ioremap_resource_byname(pdev, "pma");
+			if (IS_ERR(reg))
+				return PTR_ERR(reg);
+			phy_drd->reg_pma = reg;
+		} else {
+			reg = devm_platform_ioremap_resource_byname(pdev,
+								    "usbdp");
+			if (IS_ERR(reg))
+				return PTR_ERR(reg);
+			phy_drd->reg_usbdp = reg;
+
+			reg = devm_platform_ioremap_resource_byname(pdev, "tca");
+			if (IS_ERR(reg))
+				return PTR_ERR(reg);
+			phy_drd->reg_tca = reg;
+
+			/*
+			 * The DWC3 node owns this region; map it without
+			 * requesting it so both drivers can share the block.
+			 */
+			{
+				struct resource *res;
+
+				res = platform_get_resource_byname(pdev,
+								   IORESOURCE_MEM,
+								   "link");
+				if (!res)
+					return dev_err_probe(dev, -EINVAL,
+							     "missing link resource\n");
+				phy_drd->reg_link = devm_ioremap(dev, res->start,
+								 resource_size(res));
+				if (!phy_drd->reg_link)
+					return -ENOMEM;
+
+				res = platform_get_resource_byname(pdev,
+								   IORESOURCE_MEM,
+								   "cmu_hsi0");
+				if (!res)
+					return dev_err_probe(dev, -EINVAL,
+							     "missing cmu_hsi0 resource\n");
+				phy_drd->reg_cmu_hsi0 = devm_ioremap(dev, res->start,
+								     resource_size(res));
+				if (!phy_drd->reg_cmu_hsi0)
+					return -ENOMEM;
+
+				res = platform_get_resource_byname(pdev,
+								   IORESOURCE_MEM,
+								   "cmu_top");
+				if (!res)
+					return dev_err_probe(dev, -EINVAL,
+							     "missing cmu_top resource\n");
+				phy_drd->reg_cmu_top = devm_ioremap(dev, res->start,
+								    resource_size(res));
+				if (!phy_drd->reg_cmu_top)
+					return -ENOMEM;
+			}
+		}
 	} else {
 		/* DTB with just a single region */
 		phy_drd->reg_phy = devm_platform_ioremap_resource(pdev, 0);
 		if (IS_ERR(phy_drd->reg_phy))
 			return PTR_ERR(phy_drd->reg_phy);
+	}
+
+	if (drv_data->has_usbdp) {
+		if (!phy_drd->reg_usbdp || !phy_drd->reg_tca ||
+		    !phy_drd->reg_link || !phy_drd->reg_cmu_hsi0 ||
+		    !phy_drd->reg_cmu_top)
+			return dev_err_probe(dev, -EINVAL,
+					     "missing USBDP/TCA/link/CMU resources\n");
+
+		if (of_property_read_u32(dev->of_node, "sub_phy_version",
+					 &phy_drd->usbdp_version))
+			phy_drd->usbdp_version = 0x801;
+		if (of_property_read_u32(dev->of_node, "usbdp_mode",
+					 &phy_drd->usbdp_mode))
+			phy_drd->usbdp_mode = ZUMA_USBDP_RAM_MODE;
+
+		dev_info(dev, "zuma USBDP resources mapped (version %#x, mode %u)\n",
+			 phy_drd->usbdp_version, phy_drd->usbdp_mode);
+		zuma_usbdp_phy = phy_drd;
 	}
 
 	/*

@@ -1151,18 +1151,28 @@
 
 		/*
 		 * USB control block: Exynos 2200's link registers, with the
-		 * eUSB2 PHY below as its high-speed PHY. The USB3/DP combo PHY
-		 * (0x11130000) is left alone; the link runs at high speed.
+		 * eUSB2 PHY below as its high-speed PHY and the Synopsys
+		 * USBDP combo PHY (0x11130000) plus its TCA crossbar
+		 * (0x11140000) as the SuperSpeed PHY.
 		 */
 		usbdrd_phy: phy@11100000 {
 			compatible = "google,zuma-usb32drd-phy";
-			reg = <0x11100000 0x200>;
+			reg = <0x11100000 0x200>,
+			      <0x11130000 0x800>,
+			      <0x11140000 0x800>,
+			      <0x11210000 0x10000>,
+			      <0x11000000 0x8000>,
+			      <0x26040000 0x8000>;
+			reg-names = "phy", "usbdp", "tca", "link",
+				    "cmu_hsi0", "cmu_top";
 			clocks = <&clk_usb_stub>;
 			clock-names = "phy";
 			#phy-cells = <1>;
 			phys = <&usb_hsphy>;
 			phy-names = "hs";
 			samsung,pmu-syscon = <&pmu_system_controller>;
+			sub_phy_version = <0x801>;
+			usbdp_mode = <1>;
 			status = "disabled";
 		};
 

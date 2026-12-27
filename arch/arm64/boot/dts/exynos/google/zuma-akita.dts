@@ -277,6 +277,33 @@
 				regulator-max-microvolt = <3000000>;
 			};
 
+			/*
+			 * HSI0/USB PHY rails: L8M_EUSB (0.75 V), L9M_EUSB
+			 * (1.2 V) and L19M_EUSB (3.3 V). Stock's exynos-pd_hsi0
+			 * driver enables them at boot; without them the USBDP
+			 * combo PHY registers fault with an SError.
+			 */
+			eusb_vdd: ldo8m {
+				regulator-name = "eusb-vdd";
+				regulator-min-microvolt = <450000>;
+				regulator-max-microvolt = <950000>;
+				regulator-always-on;
+			};
+
+			eusb_vdda12: ldo9m {
+				regulator-name = "eusb-vdda12";
+				regulator-min-microvolt = <725000>;
+				regulator-max-microvolt = <1300000>;
+				regulator-always-on;
+			};
+
+			eusb_repeater_vdd: ldo19m {
+				regulator-name = "eusb-repeater-vdd";
+				regulator-min-microvolt = <2500000>;
+				regulator-max-microvolt = <3300000>;
+				regulator-always-on;
+			};
+
 			touch_vdd: ldo25m {
 				regulator-name = "touch-vdd";
 				regulator-min-microvolt = <1800000>;
